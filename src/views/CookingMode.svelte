@@ -14,7 +14,7 @@
     nextPosition,
     previousPosition,
   } from '../lib/cooking/navigation';
-  import { stepAnnouncement } from '../lib/cooking/spoken';
+  import { spokenIngredient, stepAnnouncement, stepIngredientsAnnouncement } from '../lib/cooking/spoken';
   import {
     offerableTimerIndices,
     startStepTimer,
@@ -22,8 +22,17 @@
     timerOfferQuestion,
     timerSourceKey,
   } from '../lib/cooking/stepTimers';
+  import {
+    findTimers,
+    freeTimerConfirmation,
+    ingredientAmountAnswer,
+    timersStatusAnswer,
+  } from '../lib/cooking/voiceAnswers';
   import { formatIngredientQuantity, formatServings, formatTimerDuration } from '../lib/recipe/format';
+  import { startTimer, type CookingTimer } from '../lib/timer/timer';
+  import { recognizeCommand, type VoiceCommand } from '../lib/voice/commands';
   import { SpeechController } from '../lib/voice/speech';
+  import { voice, type VoiceState } from '../app/voice.svelte';
   import { ScreenWakeLock } from '../lib/wakeLock';
   import StepText from './StepText.svelte';
   import TimerBar from './TimerBar.svelte';
@@ -99,7 +108,7 @@
     return spec && step ? `${announcement} ${timerOfferQuestion(spec, step)}` : announcement;
   }
 
-  function startOffered(timerIndex: number): void {
+  function startOffered(timerIndex: number, confirm = settings.autoRead): void {
     const spec = step?.timers[timerIndex];
     if (!step || !spec || !entry) return;
     void timers.start(
@@ -112,7 +121,7 @@
         timerIndex,
       }),
     );
-    if (settings.autoRead) void speech.speak(`Timer ${stepTimerName(spec, step)} läuft.`);
+    if (confirm) void speech.speak(`Timer ${stepTimerName(spec, step)} läuft.`);
   }
 
   function declineOffered(timerIndex: number): void {
@@ -125,7 +134,130 @@
     if (!settings.autoRead) speech.stopSpeaking();
   }
 
+  // ---- Voice control ("Hey Koch, …"): every command answers aloud, independent of Auto-Vorlesen. ----
+
+  const VOICE_LABELS: Record<VoiceState, string> = {
+    off: 'Sprache aus',
+    loading: 'Sprache lädt …',
+    ready: '„Hey Koch“',
+    awake: 'Ich höre …',
+    error: 'Sprache: Fehler',
+  };
+
+  const NOT_UNDERSTOOD =
+    'Das habe ich nicht verstanden. Sag zum Beispiel: weiter, zurück oder was brauche ich.';
+
+  // Start listening in cooking mode when voice control is switched on (settings load asynchronously).
+  $effect(() => {
+    if (settings.loaded && settings.voiceControl && voice.state === 'off') untrack(() => void voice.start());
+  });
+
+  function toggleVoice(): void {
+    const on = !settings.voiceControl;
+    void settings.setVoiceControl(on);
+    if (on) void voice.start();
+    else voice.stop();
+  }
+
+  function say(text: string): void {
+    void speech.speak(text);
+  }
+
+  function voiceGoTo(target: number, atBoundary: string): void {
+    if (target === position) say(atBoundary);
+    else {
+      position = target;
+      readCurrent();
+    }
+  }
+
+  function onVoiceCommand(text: string): void {
+    const command = recognizeCommand(text);
+    if (!command) say(NOT_UNDERSTOOD);
+    else runVoiceCommand(command);
+  }
+
+  function runVoiceCommand(command: VoiceCommand): void {
+    if (!recipe) return;
+    switch (command.kind) {
+      case 'next':
+        voiceGoTo(nextPosition(position, stepCount), 'Das war schon der letzte Schritt.');
+        break;
+      case 'previous':
+        voiceGoTo(previousPosition(position, stepCount), 'Wir sind schon am Anfang.');
+        break;
+      case 'goToStep':
+        if (command.step > stepCount) say(`Das Rezept hat nur ${stepCount} Schritte.`);
+        else voiceGoTo(command.step - 1, `Wir sind schon bei Schritt ${command.step}.`);
+        break;
+      case 'repeat':
+        readCurrent();
+        break;
+      case 'stop':
+        speech.stopSpeaking();
+        if (timers.ringing) timers.silence();
+        break;
+      case 'yes': {
+        const first = offers[0];
+        if (first === undefined) say('Hier gibt es keinen Timer zum Starten.');
+        else startOffered(first, true);
+        break;
+      }
+      case 'no': {
+        const first = offers[0];
+        if (first !== undefined) declineOffered(first);
+        say('Okay.');
+        break;
+      }
+      case 'ingredients':
+        say(
+          step
+            ? stepIngredientsAnnouncement(step)
+            : `Für das ganze Rezept brauchst du: ${recipe.ingredients.map(spokenIngredient).join('; ')}.`,
+        );
+        break;
+      case 'ingredientAmount':
+        say(ingredientAmountAnswer(recipe, command.query, position >= 0 ? position : null));
+        break;
+      case 'freeTimer': {
+        const name = command.name ?? 'Timer';
+        void timers.start(
+          startTimer({ id: crypto.randomUUID(), name, durationMs: command.durationMs, now: Date.now() }),
+        );
+        say(freeTimerConfirmation(name, command.durationMs));
+        break;
+      }
+      case 'timeRemaining':
+        say(timersStatusAnswer(timers.list, Date.now()));
+        break;
+      case 'stopTimer':
+        stopTimerByVoice(command.name);
+        break;
+    }
+  }
+
+  /** "Alarm aus" silences; "Timer Nudeln stoppen" removes that timer; ambiguous requests ask back. */
+  function stopTimerByVoice(name: string | null): void {
+    if (name === null && timers.ringing) {
+      timers.silence();
+      return;
+    }
+    const candidates: CookingTimer[] = name === null ? timers.list : findTimers(timers.list, name);
+    const [only] = candidates;
+    if (candidates.length === 1 && only) {
+      void timers.remove(only.id);
+      say(`Timer ${only.name} ist gestoppt.`);
+    } else if (candidates.length === 0) {
+      say(name === null ? 'Es läuft gerade kein Timer.' : `Einen Timer ${name} gibt es nicht.`);
+    } else {
+      say(`Welchen Timer? Es gibt: ${candidates.map((timer) => timer.name).join(', ')}.`);
+    }
+  }
+
+  voice.onCommand = onVoiceCommand;
+
   function onPointerDown(event: PointerEvent): void {
+    voice.resumeAudio();
     pointerStart = { x: event.clientX, y: event.clientY };
   }
 
@@ -150,6 +282,8 @@
   });
 
   onDestroy(() => {
+    if (voice.onCommand === onVoiceCommand) voice.onCommand = null;
+    voice.stop();
     speech.stopSpeaking();
     void wakeLock.release();
   });
@@ -175,7 +309,22 @@
       <button class="toggle" class:on={settings.autoRead} onclick={toggleAutoRead}>
         Auto-Vorlesen {settings.autoRead ? 'an' : 'aus'}
       </button>
+      <button
+        class="toggle voice-toggle"
+        class:on={settings.voiceControl}
+        class:awake={voice.state === 'awake'}
+        onclick={toggleVoice}
+        aria-pressed={settings.voiceControl}
+      >
+        🎤 {VOICE_LABELS[voice.state]}
+      </button>
     </header>
+
+    {#if voice.error || (voice.heard && timers.now - voice.heardAt < 5000)}
+      <p class="voice-line" class:error={!!voice.error}>
+        {voice.error ?? `Gehört: „${voice.heard}“`}
+      </p>
+    {/if}
 
     <div><TimerBar large currentRecipeId={id} /></div>
 
@@ -252,8 +401,8 @@
   .cooking {
     position: fixed;
     inset: 0;
-    display: grid;
-    grid-template-rows: auto auto 1fr auto;
+    display: flex;
+    flex-direction: column;
     background: var(--bg);
   }
 
@@ -309,7 +458,28 @@
     border-color: var(--accent);
   }
 
+  .voice-toggle.awake {
+    background: var(--accent);
+    color: #111;
+    font-weight: 700;
+  }
+
+  .voice-line {
+    margin: 0;
+    padding: 0.4rem 1rem;
+    background: var(--surface);
+    border-top: 1px solid #333;
+    font-size: 1.2rem;
+    color: var(--muted);
+  }
+
+  .voice-line.error {
+    color: var(--danger);
+  }
+
   .content {
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     padding: 1.5rem clamp(1rem, 5vw, 4rem);
     touch-action: pan-y;

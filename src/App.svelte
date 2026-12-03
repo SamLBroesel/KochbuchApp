@@ -5,6 +5,7 @@
   import { routeHref } from './app/routes';
   import { settings } from './app/settings.svelte';
   import { timers } from './app/timers.svelte';
+  import { voice } from './app/voice.svelte';
   import { loadGoogleIdentity } from './lib/drive/driveClient';
   import { isDriveConfigured } from './lib/drive/driveSession';
   import PrototypePage from './prototype/PrototypePage.svelte';
@@ -14,6 +15,12 @@
   import TimerBar from './views/TimerBar.svelte';
 
   let online = $state(navigator.onLine);
+
+  // With voice control on, load the speech model while the recipe is open, so cooking mode starts quickly.
+  $effect(() => {
+    const name = router.current.name;
+    if (settings.voiceControl && (name === 'recipe' || name === 'cooking')) voice.prepare();
+  });
 
   onMount(() => {
     void library.load();

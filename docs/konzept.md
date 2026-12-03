@@ -160,11 +160,13 @@ Ein lokales Aktivierungswort startet das Zuhören; feste Befehle erkennt die App
 
 **Ablauf einer Äußerung**
 
-1. Das Aktivierungswort (z. B. „Hey Koch“) wird lokal auf dem Tablet erkannt, ohne Daten zu senden.
-2. Kurzer Ton, dann hört die Spracherkennung von Chrome einige Sekunden zu.
-3. Der erkannte Text wird zuerst gegen die Befehlsliste geprüft.
-4. Kein Befehl erkannt → Nachfrage an das Sprachmodell, mit dem ganzen Rezept und dem aktuellen Schritt als Kontext.
-5. Die Antwort wird vorgelesen. Während die App spricht, ist das Mikrofon stumm, damit sie sich nicht selbst hört.
+1. Das Aktivierungswort „Hey Koch“ wird lokal auf dem Tablet erkannt (Vosk), ohne Daten zu senden.
+2. Kurzer Ton. Vosk erkennt auch den Befehl, entweder im selben Atemzug („Hey Koch, weiter“) oder nach einer Pause; nach 7 Sekunden Stille schläft die App wieder ein.
+3. Der erkannte Text wird zuerst gegen die Befehlsliste geprüft. Feste Befehle funktionieren dadurch komplett offline.
+4. Kein Befehl erkannt → Nachfrage an das Sprachmodell, mit dem ganzen Rezept und dem aktuellen Schritt als Kontext (Phase 4; ob dafür die genauere, aber netzabhängige Spracherkennung von Chrome übernimmt, wird dann entschieden). Bis dahin sagt die App „Das habe ich nicht verstanden“ mit Beispielen.
+5. Die Antwort wird vorgelesen. Während die App spricht oder ein Alarm klingelt, bekommt die Erkennung kein Audio, damit die App sich nicht selbst hört; danach eine halbe Sekunde Nachlauf.
+
+Die Sprachsteuerung wird im Kochmodus per Schalter „🎤“ eingeschaltet; die Einstellung bleibt gespeichert. Ist sie an, lädt die App das Modell schon beim Öffnen eines Rezepts im Hintergrund. Was die App verstanden hat, zeigt sie kurz unter der Kopfzeile an („Gehört: …“).
 
 **Feste Befehle (ohne Sprachmodell)**
 
@@ -182,7 +184,7 @@ Ein lokales Aktivierungswort startet das Zuhören; feste Befehle erkennt die App
 | „Timer Sauce stoppen“ | stoppt einen Timer |
 | „Pause“ / „Stopp“ | unterbricht das Vorlesen |
 
-Die Erkennung soll tolerant sein (Synonyme, „äh“, Zahlwörter wie „fünf“). Die Liste ist erweiterbar.
+Die Erkennung soll tolerant sein (Synonyme, „äh“, Zahlwörter wie „fünf“, „fünfundvierzig“, „eine halbe Stunde“). Die Liste ist erweiterbar. Weitere Formen: „Zutaten“ liest am Anfang die Zutaten des ganzen Rezepts; eine bloße Zeitangabe („zehn Minuten für die Nudeln“) startet einen Timer; „Alarm aus“ beendet einen klingelnden Alarm. Weil Vosk mit dem kleinen Modell Wörter manchmal verhört, sind gemessene Fehlhörungen abgefangen: „herr (die) koch“ für „Hey Koch“, „Charlotten“ für „Schalotten“ (Zutaten werden mit kleinem Editierabstand gesucht), einzelne Befehlswörter mit einem Buchstaben Abweichung („weiten“ → weiter), ein „Timer“-ähnliches Wort vor einer Zeitangabe („wimmer zehn Minuten“).
 
 **Nachfragen an das Sprachmodell**
 
@@ -256,9 +258,12 @@ Umsetzung: Nach „Hey Koch“ gibt Vosk das Mikrofon frei (Android teilt es nic
 
 Ergebnis am Tablet: „Hey Koch“ wird gut erkannt, mit einer kurzen Bedenksekunde; das Modell lädt in ca. 15 s. Für Phase 3: Modell beim Öffnen eines Rezepts im Hintergrund vorladen, damit es beim Kochstart bereit ist.
 
+**Phase 3, Umsetzung im Kochmodus:** Abweichend vom Prototyp erkennt Vosk auch den Befehl nach „Hey Koch“. Damit laufen die festen Befehle offline (Grundprinzip), die Übergabe des Mikrofons an Chrome entfällt, und „Hey Koch, weiter“ geht in einem Atemzug. Ende-zu-Ende-Test am PC (Windows-Stimme „Hedda“ als simuliertes Mikrofon): Aktivierungswort, Signalton, Befehl und Antwort funktionieren; die Roboterstimme wird aber oft verhört („wappentier“ für „weiter“, „heimat“ für „Timer“). Wie zuverlässig das mit echter Stimme ist, zeigt erst der Test am Tablet. Ausweichlösung, falls zu ungenau: ein zweiter Vosk-Erkenner mit Grammatik nur für die Befehlswörter (nach dem Aktivierungswort ist das Zwangszuordnen erwünscht), oder nach „Hey Koch“ die Spracherkennung von Chrome wie im Prototyp.
+
 **Später zu prüfen** (im Prototyp noch nicht möglich; beim ersten echten Kochen in Phase 3 nachholen)
 
 - [ ] Aktivierungswort mit laufender Dunstabzugshaube
+- [ ] Erkennungsrate der festen Befehle über Vosk mit echter Stimme (siehe „Phase 3, Umsetzung im Kochmodus“)
 - [ ] Fehlauslösungen des Aktivierungsworts im normalen Gespräch
 - [ ] Akku und Wärme des Tablets bei längerem Betrieb mit Aktivierungswort
 - [ ] Google-Anmeldung im Testmodus: wie oft innerhalb einer Woche neu angemeldet werden muss

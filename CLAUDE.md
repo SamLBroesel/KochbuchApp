@@ -19,7 +19,7 @@ Das vollständige Konzept steht in `docs/konzept.md`. Bei Unklarheiten zuerst do
 | UI             | Svelte                                                                                         |
 | Offline        | Service Worker (App-Dateien), IndexedDB (Rezepte, Einstellungen)                               |
 | Rezeptablage   | Google Drive, Ordner `Kochbuch/`, Zugriff über Google Identity Services + Drive API im Browser |
-| Spracheingabe  | Aktivierungswort „Hey Koch“ lokal mit Vosk (`vosk-browser`, deutsches Modell), danach Web Speech API (`de-DE`)    |
+| Spracheingabe  | Aktivierungswort „Hey Koch“ und feste Befehle lokal mit Vosk (`vosk-browser`, deutsches Modell); Web Speech API (`de-DE`) nur im Prototyp, für freie Nachfragen offen (Phase 4) |
 | Sprachausgabe  | Web Speech API `speechSynthesis`, deutsche Stimme                                              |
 | Nachfragen     | Claude API, direkter Aufruf aus dem Browser                                                    |
 | Hosting        | GitHub Pages, Deployment per GitHub Action bei Push auf `main`                                 |
