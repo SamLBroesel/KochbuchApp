@@ -226,7 +226,7 @@ Fünf technische Risiken werden vor der eigentlichen Umsetzung in einem kleinen 
 
 ### Prototyp (Phase 1): Stand und Ergebnisse
 
-Der Prototyp ist eingerichtet: leere PWA mit drei Testbereichen (Timer, Sprache, Drive), Deployment per GitHub Action. Ergebnisse werden hier eingetragen.
+**Phase 1 abgeschlossen am 03.12.2026: Die Architektur trägt.** Der Prototyp (PWA mit drei Testbereichen für Timer, Sprache und Drive, Deployment per GitHub Action) hat alle kritischen Punkte bestätigt; die übrigen Prüfungen stehen unter „Später zu prüfen“.
 
 | Prüfung | Ergebnis | Entscheidung |
 | --- | --- | --- |
@@ -254,11 +254,18 @@ Messung am PC (Chrome, synthetische deutsche Stimme, Satz „Das Wasser kocht gl
 
 Umsetzung: Nach „Hey Koch“ gibt Vosk das Mikrofon frei (Android teilt es nicht zuverlässig), ein kurzer Ton folgt, die Web Speech API hört einen Befehl, danach übernimmt Vosk wieder. Das Modell wird beim Deployment von alphacephei.com geladen (`npm run model`), nicht eingecheckt, und im Browser per Cache API für den Offline-Betrieb gespeichert.
 
-Ergebnis am Tablet: „Hey Koch“ wird gut erkannt, mit einer kurzen Bedenksekunde; das Modell lädt in ca. 15 s. Für Phase 3: Modell beim Öffnen eines Rezepts im Hintergrund vorladen, damit es beim Kochstart bereit ist. Noch offen: Dunstabzug, Fehlauslösungen im Gespräch, Akku und Wärme bei längerem Betrieb.
+Ergebnis am Tablet: „Hey Koch“ wird gut erkannt, mit einer kurzen Bedenksekunde; das Modell lädt in ca. 15 s. Für Phase 3: Modell beim Öffnen eines Rezepts im Hintergrund vorladen, damit es beim Kochstart bereit ist.
+
+**Später zu prüfen** (im Prototyp noch nicht möglich; beim ersten echten Kochen in Phase 3 nachholen)
+
+- [ ] Aktivierungswort mit laufender Dunstabzugshaube
+- [ ] Fehlauslösungen des Aktivierungsworts im normalen Gespräch
+- [ ] Akku und Wärme des Tablets bei längerem Betrieb mit Aktivierungswort
+- [ ] Google-Anmeldung im Testmodus: wie oft innerhalb einer Woche neu angemeldet werden muss
 
 **Offene Fragen**
 
-- Welches Aktivierungswort? Kurz, ungewöhnlich, nicht im normalen Gespräch
+- ~~Welches Aktivierungswort?~~ Entschieden: „Hey Koch“
 - Sollen Bilder pro Schritt möglich sein oder nur ein Titelbild?
 - Wie viele Rezepte gibt es ungefähr? (bestimmt den Aufwand der Migration)
 

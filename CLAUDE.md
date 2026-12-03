@@ -19,7 +19,7 @@ Das vollständige Konzept steht in `docs/konzept.md`. Bei Unklarheiten zuerst do
 | UI             | Svelte                                                                                         |
 | Offline        | Service Worker (App-Dateien), IndexedDB (Rezepte, Einstellungen)                               |
 | Rezeptablage   | Google Drive, Ordner `Kochbuch/`, Zugriff über Google Identity Services + Drive API im Browser |
-| Spracheingabe  | lokales Aktivierungswort (Bibliothek in Phase 1 auswählen), danach Web Speech API (`de-DE`)    |
+| Spracheingabe  | Aktivierungswort „Hey Koch“ lokal mit Vosk (`vosk-browser`, deutsches Modell), danach Web Speech API (`de-DE`)    |
 | Sprachausgabe  | Web Speech API `speechSynthesis`, deutsche Stimme                                              |
 | Nachfragen     | Claude API, direkter Aufruf aus dem Browser                                                    |
 | Hosting        | GitHub Pages, Deployment per GitHub Action bei Push auf `main`                                 |
@@ -78,9 +78,10 @@ Sprachfunktionen lassen sich nicht sinnvoll automatisiert testen. Logik dahinter
 
 ## Projektphasen
 
-1. **Prototyp – Risiken klären** ← aktuell
+1. **Prototyp – Risiken klären** (abgeschlossen 03.12.2026: Architektur trägt)
    Leere PWA auf GitHub Pages, Drive-Anmeldung, eine Datei lesen, Aktivierungswort + „Weiter“, ein Timer bei ausgeschaltetem Bildschirm. Ergebnis: Entscheidung, ob die Architektur trägt. Ergebnisse in `docs/konzept.md` unter „Risiken und offene Punkte“ festhalten.
-2. **Migration:** Bestandsrezepte (Word, Google-Notizen-Export) nach den Konventionen oben in `.cook` umwandeln.
+2. **Migration** ← aktuell
+   Bestandsrezepte (Word, Google-Notizen-Export) nach den Konventionen oben in `.cook` umwandeln.
 3. **Kochmodus (Kern):** Rezeptliste, Detailansicht, Kochmodus, Vorlesen, feste Sprachbefehle, Hintergrund-Timer, lokaler Cache.
 4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, neues Rezept aus Freitext, Portionen umrechnen, Mise en place.
 
