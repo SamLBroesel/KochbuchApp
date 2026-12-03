@@ -4,18 +4,21 @@
   import { router } from './app/router.svelte';
   import { routeHref } from './app/routes';
   import { settings } from './app/settings.svelte';
+  import { timers } from './app/timers.svelte';
   import { loadGoogleIdentity } from './lib/drive/driveClient';
   import { isDriveConfigured } from './lib/drive/driveSession';
   import PrototypePage from './prototype/PrototypePage.svelte';
   import CookingMode from './views/CookingMode.svelte';
   import RecipeDetail from './views/RecipeDetail.svelte';
   import RecipeList from './views/RecipeList.svelte';
+  import TimerBar from './views/TimerBar.svelte';
 
   let online = $state(navigator.onLine);
 
   onMount(() => {
     void library.load();
     void settings.load();
+    void timers.init();
     // Load the Google sign-in script early, so the popup opens directly within the click on "abgleichen".
     if (online && isDriveConfigured()) {
       loadGoogleIdentity().catch((error: unknown) => console.warn('Google sign-in script not loaded', error));
@@ -33,6 +36,7 @@
     {#if !online}<span class="offline">offline</span>{/if}
     <a class="nav" href={routeHref({ name: 'prototype' })}>Prototyp</a>
   </header>
+  <TimerBar />
 
   <main>
     {#if router.current.name === 'recipe'}

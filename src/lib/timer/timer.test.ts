@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatRemaining, isExpired, remainingMs, startTimer } from './timer';
+import {
+  expiryAnnouncement,
+  formatRemaining,
+  isExpired,
+  remainingMs,
+  startTimer,
+  timersToAnnounce,
+} from './timer';
 
 const MINUTE = 60_000;
 
@@ -15,10 +22,33 @@ describe('startTimer', () => {
     expect(timer).toEqual({
       id: 't1',
       name: 'Schmoren',
+      recipeId: null,
+      recipeTitle: null,
       stepIndex: 4,
+      sourceKey: null,
       startedAt: 1_000,
       endsAt: 1_000 + 45 * MINUTE,
+      rangeEndsAt: null,
+      announcedAt: null,
     });
+  });
+
+  it('rings at the lower bound of a range and keeps the upper bound', () => {
+    const timer = startTimer({
+      id: 't',
+      name: 'Schmoren',
+      durationMs: 120 * MINUTE,
+      maxDurationMs: 150 * MINUTE,
+      now: 0,
+    });
+    expect(timer.endsAt).toBe(120 * MINUTE);
+    expect(timer.rangeEndsAt).toBe(150 * MINUTE);
+  });
+
+  it('rejects a range that ends before it starts', () => {
+    expect(() => startTimer({ id: 't', name: 'x', durationMs: 10, maxDurationMs: 5, now: 0 })).toThrow(
+      RangeError,
+    );
   });
 
   it('rejects non-positive durations', () => {
@@ -60,5 +90,43 @@ describe('formatRemaining', () => {
     [3_723_000, '1:02:03'],
   ])('%i ms → %s', (ms, expected) => {
     expect(formatRemaining(ms)).toBe(expected);
+  });
+});
+
+describe('timersToAnnounce', () => {
+  const make = (id: string, minutes: number) =>
+    startTimer({ id, name: id, durationMs: minutes * MINUTE, now: 0 });
+
+  it('returns expired, not yet announced timers, earliest first', () => {
+    const announced = { ...make('a', 1), announcedAt: MINUTE };
+    const timers = [make('late', 3), announced, make('early', 2), make('running', 10)];
+    expect(timersToAnnounce(timers, 5 * MINUTE).map((timer) => timer.id)).toEqual(['early', 'late']);
+  });
+});
+
+describe('expiryAnnouncement', () => {
+  it('names the timer and its step', () => {
+    const timer = startTimer({ id: 't', name: 'Rotwein', stepIndex: 2, durationMs: MINUTE, now: 0 });
+    expect(expiryAnnouncement(timer)).toBe('Rotwein ist fertig. Aus Schritt 3.');
+  });
+
+  it('asks to check after the lower bound of a range', () => {
+    const timer = startTimer({
+      id: 't',
+      name: 'Schmoren',
+      stepIndex: 4,
+      durationMs: MINUTE,
+      maxDurationMs: 2 * MINUTE,
+      now: 0,
+    });
+    expect(expiryAnnouncement(timer)).toBe(
+      'Schmoren: Die kürzeste Zeit ist um, bitte prüfen. Aus Schritt 5.',
+    );
+  });
+
+  it('omits the step for free timers', () => {
+    expect(expiryAnnouncement(startTimer({ id: 't', name: 'Ofen', durationMs: MINUTE, now: 0 }))).toBe(
+      'Ofen ist fertig.',
+    );
   });
 });

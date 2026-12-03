@@ -1,9 +1,13 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
+  import { cookingFocus } from '../app/cookingFocus.svelte';
   import { library } from '../app/library.svelte';
   import { routeHref } from '../app/routes';
   import { settings } from '../app/settings.svelte';
+  import { timers } from '../app/timers.svelte';
   import {
+    clampPosition,
     classifySwipe,
     INTRO,
     isLastStep,
@@ -11,15 +15,24 @@
     previousPosition,
   } from '../lib/cooking/navigation';
   import { stepAnnouncement } from '../lib/cooking/spoken';
-  import { formatIngredientQuantity, formatServings } from '../lib/recipe/format';
+  import {
+    offerableTimerIndices,
+    startStepTimer,
+    stepTimerName,
+    timerOfferQuestion,
+    timerSourceKey,
+  } from '../lib/cooking/stepTimers';
+  import { formatIngredientQuantity, formatServings, formatTimerDuration } from '../lib/recipe/format';
   import { SpeechController } from '../lib/voice/speech';
   import { ScreenWakeLock } from '../lib/wakeLock';
   import StepText from './StepText.svelte';
+  import TimerBar from './TimerBar.svelte';
 
   /*
    * Cooking mode: one step per screen, readable from about 1.5 m, large tap targets.
    * Swipe or the buttons switch steps; each new step is read aloud unless switched off.
-   * The screen stays on while this view is open.
+   * The screen stays on while this view is open. Timers of a step are offered after reading it;
+   * they run in the background and never block switching steps.
    */
 
   let { id }: { id: string } = $props();
@@ -35,6 +48,23 @@
   const wakeLock = new ScreenWakeLock();
   let wakeLockFailed = $state(false);
   let pointerStart: { x: number; y: number } | null = null;
+
+  /** Timers declined with "Nein" in this cooking session, by source key. */
+  const declined = new SvelteSet<string>();
+  const offers = $derived(
+    step && position >= 0 ? offerableTimerIndices(step, id, position, timers.list, declined) : [],
+  );
+
+  // Jump to a step when requested from the timer bar ("tap an expired timer").
+  $effect(() => {
+    const request = cookingFocus.request;
+    const count = stepCount;
+    if (!request || request.recipeId !== id || count === 0) return;
+    untrack(() => {
+      cookingFocus.consume();
+      goTo(clampPosition(request.stepIndex, count));
+    });
+  });
 
   function goTo(target: number): void {
     if (target === position) return;
@@ -57,9 +87,37 @@
       position === INTRO
         ? recipe.tips.join(' ')
         : step
-          ? stepAnnouncement(step, position + 1, stepCount)
+          ? withTimerOffer(stepAnnouncement(step, position + 1, stepCount))
           : '';
     if (text) void speech.speak(text);
+  }
+
+  /** Appends the question for the first timer that can still be started. */
+  function withTimerOffer(announcement: string): string {
+    const first = offers[0];
+    const spec = first === undefined ? undefined : step?.timers[first];
+    return spec && step ? `${announcement} ${timerOfferQuestion(spec, step)}` : announcement;
+  }
+
+  function startOffered(timerIndex: number): void {
+    const spec = step?.timers[timerIndex];
+    if (!step || !spec || !entry) return;
+    void timers.start(
+      startStepTimer(spec, step, {
+        id: crypto.randomUUID(),
+        now: Date.now(),
+        recipeId: id,
+        recipeTitle: entry.title,
+        stepIndex: position,
+        timerIndex,
+      }),
+    );
+    if (settings.autoRead) void speech.speak(`Timer ${stepTimerName(spec, step)} läuft.`);
+  }
+
+  function declineOffered(timerIndex: number): void {
+    declined.add(timerSourceKey(id, position, timerIndex));
+    speech.stopSpeaking();
   }
 
   function toggleAutoRead(): void {
@@ -119,6 +177,8 @@
       </button>
     </header>
 
+    <div><TimerBar large currentRecipeId={id} /></div>
+
     <main class="content" onpointerdown={onPointerDown} onpointerup={onPointerUp}>
       {#if position === INTRO}
         <h1>{entry.title}</h1>
@@ -133,7 +193,7 @@
         {/if}
       {:else if step}
         {#if step.title}<h1>{step.title}</h1>{/if}
-        <div class="step-layout" class:with-ingredients={step.ingredients.length > 0}>
+        <div class="step-layout" class:with-side={step.ingredients.length > 0 || offers.length > 0}>
           <div>
             <div class="step-text"><StepText {step} /></div>
             {#each step.tips as tip, index (index)}
@@ -141,20 +201,32 @@
             {/each}
           </div>
 
-          {#if step.ingredients.length > 0}
-            <ul class="step-ingredients">
-              {#each step.ingredients as ingredient, index (index)}
-                <li class:optional={ingredient.optional}>
-                  <span class="quantity">{formatIngredientQuantity(ingredient)}</span>
-                  <span>
-                    {ingredient.name}
-                    {#if ingredient.note}<span class="muted">({ingredient.note})</span>{/if}
-                    {#if ingredient.optional}<span class="muted">· optional</span>{/if}
-                  </span>
-                </li>
-              {/each}
-            </ul>
-          {/if}
+          <div class="side">
+            {#each offers as timerIndex (timerIndex)}
+              {@const spec = step.timers[timerIndex]}
+              {#if spec}
+                <div class="timer-offer">
+                  <span>⏱ {stepTimerName(spec, step)} · {formatTimerDuration(spec)}</span>
+                  <button class="primary" onclick={() => startOffered(timerIndex)}>Starten</button>
+                  <button onclick={() => declineOffered(timerIndex)}>Nein</button>
+                </div>
+              {/if}
+            {/each}
+            {#if step.ingredients.length > 0}
+              <ul class="step-ingredients">
+                {#each step.ingredients as ingredient, index (index)}
+                  <li class:optional={ingredient.optional}>
+                    <span class="quantity">{formatIngredientQuantity(ingredient)}</span>
+                    <span>
+                      {ingredient.name}
+                      {#if ingredient.note}<span class="muted">({ingredient.note})</span>{/if}
+                      {#if ingredient.optional}<span class="muted">· optional</span>{/if}
+                    </span>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </div>
         </div>
       {/if}
     </main>
@@ -181,7 +253,7 @@
     position: fixed;
     inset: 0;
     display: grid;
-    grid-template-rows: auto 1fr auto;
+    grid-template-rows: auto auto 1fr auto;
     background: var(--bg);
   }
 
@@ -251,16 +323,16 @@
     color: var(--accent);
   }
 
-  /* Landscape tablet: step text left, ingredients right, so both fit without scrolling. */
+  /* Landscape tablet: step text left, timer offers and ingredients right, so both fit without scrolling. */
   @media (orientation: landscape) and (min-width: 900px) {
-    .step-layout.with-ingredients {
+    .step-layout.with-side {
       display: grid;
       grid-template-columns: 3fr 2fr;
       gap: 2rem;
       align-items: start;
     }
 
-    .step-layout.with-ingredients .step-ingredients {
+    .step-layout.with-side .side > :first-child {
       margin-top: 0;
     }
   }
@@ -291,6 +363,26 @@
 
   .step-ingredients li.optional {
     color: var(--muted);
+  }
+
+  .timer-offer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem 1rem;
+    border: 2px solid var(--accent);
+    border-radius: 16px;
+    font-size: 0.8em;
+  }
+
+  .timer-offer span {
+    grid-column: 1 / -1;
+  }
+
+  .timer-offer button {
+    min-height: 72px;
+    font-size: 1.3rem;
   }
 
   .tip {

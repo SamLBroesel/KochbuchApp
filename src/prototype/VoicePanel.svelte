@@ -4,7 +4,7 @@
   import { isRecognitionSupported, isSynthesisSupported, SpeechController } from '../lib/voice/speech';
   import { VoskWakeWordDetector, type WakeWordState } from '../lib/voice/voskWakeWord';
   import { WAKE_PHRASE } from '../lib/voice/wakeWord';
-  import { playReadyBeep } from './alarm';
+  import { playReadyBeep } from '../lib/alarm';
 
   /*
    * Prototype checks:
