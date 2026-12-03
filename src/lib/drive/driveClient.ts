@@ -45,7 +45,8 @@ interface GoogleIdentity {
 
 let gisLoading: Promise<GoogleIdentity> | null = null;
 
-function loadGoogleIdentity(): Promise<GoogleIdentity> {
+/** Loads the Google Identity script; call early so the sign-in popup opens within the user gesture. */
+export function loadGoogleIdentity(): Promise<GoogleIdentity> {
   gisLoading ??= new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = GIS_SCRIPT_URL;

@@ -1,41 +1,89 @@
 <script lang="ts">
-  import DrivePanel from './prototype/DrivePanel.svelte';
-  import TimerPanel from './prototype/TimerPanel.svelte';
-  import VoicePanel from './prototype/VoicePanel.svelte';
+  import { onMount } from 'svelte';
+  import { library } from './app/library.svelte';
+  import { router } from './app/router.svelte';
+  import { routeHref } from './app/routes';
+  import { loadGoogleIdentity } from './lib/drive/driveClient';
+  import { isDriveConfigured } from './lib/drive/driveSession';
+  import PrototypePage from './prototype/PrototypePage.svelte';
+  import RecipeDetail from './views/RecipeDetail.svelte';
+  import RecipeList from './views/RecipeList.svelte';
 
   let online = $state(navigator.onLine);
+
+  onMount(() => {
+    void library.load();
+    // Load the Google sign-in script early, so the popup opens directly within the click on "abgleichen".
+    if (online && isDriveConfigured()) {
+      loadGoogleIdentity().catch((error: unknown) => console.warn('Google sign-in script not loaded', error));
+    }
+  });
 </script>
 
 <svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
 
-<main>
-  <header>
-    <h1>Kochbuch – Prototyp</h1>
-    <p class="muted">
-      Phase 1: Risiken klären. {online ? 'Online' : 'Offline'} · Version {__APP_VERSION__}
-    </p>
-  </header>
+<header class="app-bar">
+  <a class="brand" href={routeHref({ name: 'list' })}>Kochbuch</a>
+  {#if !online}<span class="offline">offline</span>{/if}
+  <a class="nav" href={routeHref({ name: 'prototype' })}>Prototyp</a>
+</header>
 
-  <TimerPanel />
-  <VoicePanel />
-  <DrivePanel />
+<main>
+  {#if router.current.name === 'recipe'}
+    <RecipeDetail id={router.current.id} />
+  {:else if router.current.name === 'prototype'}
+    <PrototypePage />
+  {:else}
+    <RecipeList />
+  {/if}
 </main>
 
+<footer class="muted">Version {__APP_VERSION__}</footer>
+
 <style>
+  .app-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+  }
+
+  .brand {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .nav {
+    margin-left: auto;
+    color: var(--muted);
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .offline {
+    padding: 0.1rem 0.6rem;
+    border-radius: 999px;
+    background: var(--danger);
+    color: #111;
+    font-size: 0.8rem;
+  }
+
   main {
     max-width: 960px;
     margin: 0 auto;
     padding: 1rem;
-    display: grid;
-    gap: 1.5rem;
   }
 
-  h1 {
-    margin: 0;
-    font-size: 1.6rem;
-  }
-
-  header p {
-    margin: 0.25rem 0 0;
+  footer {
+    text-align: center;
+    font-size: 0.75rem;
+    padding: 2rem 0 1rem;
   }
 </style>
