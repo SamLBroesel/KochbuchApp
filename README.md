@@ -8,6 +8,7 @@ Aktueller Stand: **Phase 1 – Prototyp**. Die App zeigt drei Testbereiche (Time
 
 ```
 npm install
+npm run model    # deutsches Vosk-Sprachmodell (45 MB) nach public/models/ laden, einmalig
 npm run dev      # Dev-Server, auch im LAN erreichbar
 npm run test     # Unit-Tests (Vitest)
 npm run check    # Typprüfung (svelte-check)
@@ -53,7 +54,7 @@ Mikrofon und Service Worker brauchen HTTPS oder `localhost`:
 | Mit `drive.file` eine am PC angelegte Datei in `Kochbuch/rezepte/` sehen?           | Drive       |
 | Datei lesen, offline aus dem Cache erneut anzeigen                                  | Drive       |
 | „Weiter“ per Sprache, auch mit laufender Dunstabzugshaube („Dauerbetrieb“)          | Sprache     |
-| Aktivierungswort: Bibliotheken vergleichen (siehe Konzept)                          | –           |
+| „Hey Koch“ mit Vosk: Trefferquote, Fehlauslösungen, Akku und Wärme über eine Stunde | Sprache     |
 | 30-Minuten-Timer bei ausgeschaltetem Bildschirm: Verspätung der Meldung, Tick-Lücke | Timer       |
 | Timer überlebt Neuladen der Seite                                                   | Timer       |
 

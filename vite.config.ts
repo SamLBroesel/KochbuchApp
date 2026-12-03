@@ -8,6 +8,10 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')),
   },
+  build: {
+    // vosk-browser (~6 MB, inlined WebAssembly) is a lazily loaded chunk; the main bundle stays small.
+    chunkSizeWarningLimit: 6500,
+  },
   plugins: [
     svelte(),
     VitePWA({
@@ -32,6 +36,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // vosk-browser inlines its WebAssembly (~6 MB) and must be precached to work offline.
+        // The speech model itself (public/models) is cached by the app via the Cache API.
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
     }),
   ],

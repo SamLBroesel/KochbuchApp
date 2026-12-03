@@ -234,16 +234,27 @@ Der Prototyp ist eingerichtet: leere PWA mit drei Testbereichen (Timer, Sprache,
 | Google-Anmeldung im Testmodus (eine Woche) | offen | |
 | `drive.file` sieht am PC angelegte Dateien | offen | ggf. `drive.readonly` |
 | „Weiter“ per Web Speech API, auch mit Dunstabzug | offen | |
-| Aktivierungswort „Hey Koch“ | offen | |
+| Aktivierungswort „Hey Koch“ | am PC mit synthetischer Stimme erkannt, am Tablet offen | Vosk (siehe unten) |
 | Timer 30 Min. bei Bildschirm aus (Verspätung der Meldung) | offen | |
 
-**Kandidaten für das Aktivierungswort** (im Prototyp zu vergleichen; Lizenz, Größe und Deutsch-Unterstützung vor der Entscheidung prüfen):
+**Aktivierungswort: Auswahl der Bibliothek (Stand 03.12.2026)**
 
-- **Porcupine Web (Picovoice):** eigene Wörter über die Picovoice Console, Deutsch verfügbar, braucht einen AccessKey; Bedingungen des kostenlosen Kontingents prüfen.
-- **Vosk im Browser (WASM):** Offline-Spracherkennung mit kleinem deutschem Modell, auf eine Grammatik mit „hey koch“ beschränkbar; Modell ist deutlich größer als ein reines Aktivierungswort-Modell.
-- **openWakeWord:** freie Lizenz, eigene Wörter trainierbar, Browser-Betrieb über ONNX Runtime Web; Aufwand für ein deutsches Modell prüfen.
+| Kandidat | Bewertung |
+| --- | --- |
+| Porcupine Web (Picovoice) | ausgeschieden: laut Berichten aus der Home-Assistant-Community funktionieren kostenlose AccessKeys seit 30.06.2026 nicht mehr; widerspricht „keine laufenden Kosten“ |
+| openWakeWord | zurückgestellt: kein fertiges deutsches Modell, eigenes Training (Python, synthetische Sprachdaten) nötig, Browser-Betrieb nur über inoffizielle Portierungen |
+| **Vosk im Browser (vosk-browser, WASM)** | **gewählt für den Prototyp:** Apache-2.0, vollständig offline, fertiges deutsches Modell (`vosk-model-small-de-0.15`, 45 MB) |
 
-Bis zur Entscheidung startet im Prototyp eine Schaltfläche das Zuhören.
+Messung am PC (Chrome, synthetische deutsche Stimme, Satz „Das Wasser kocht gleich. Hey Koch. Weiter. Ich koche heute Gulasch.“):
+
+- Modell lädt in ca. 8 s; vosk-browser selbst ist ca. 6 MB (2,4 MB gzip) und wird erst beim Einschalten geladen.
+- **Grammatik-Modus ungeeignet:** Mit einer auf „hey koch“ beschränkten Grammatik presst Vosk jede Äußerung auf diese Wörter, mit Konfidenz 1,0 („Ich koche heute Gulasch“ → „hey koch hey koch“). Ein Schwellwert hilft nicht.
+- **Freie Erkennung funktioniert:** Ergebnis „das wasser kocht gleich harry koch weiter ich koche heute gulasch“. „kocht“, „koche“ und „koch“ werden sauber getrennt, „hey“ wurde als „harry“ erkannt. Die App akzeptiert deshalb mehrere Schreibweisen vor „koch“ und prüft schon Zwischenergebnisse.
+- Nebenbefund: „weiter“ wurde offline korrekt erkannt. Vosk könnte später auch die festen Befehle offline erkennen; nur freie Nachfragen bräuchten dann noch die Web Speech API.
+
+Umsetzung: Nach „Hey Koch“ gibt Vosk das Mikrofon frei (Android teilt es nicht zuverlässig), ein kurzer Ton folgt, die Web Speech API hört einen Befehl, danach übernimmt Vosk wieder. Das Modell wird beim Deployment von alphacephei.com geladen (`npm run model`), nicht eingecheckt, und im Browser per Cache API für den Offline-Betrieb gespeichert.
+
+Noch am Tablet zu prüfen: Trefferquote mit echter Stimme und Dunstabzug, Fehlauslösungen im normalen Gespräch, Akku und Wärme bei Dauerbetrieb, Ladezeit des Modells.
 
 **Offene Fragen**
 
