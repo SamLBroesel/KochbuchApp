@@ -8,6 +8,7 @@ describe('parseRoute', () => {
     ['#/unbekannt', { name: 'list' }],
     ['#/rezept/abc123', { name: 'recipe', id: 'abc123' }],
     ['#/rezept/', { name: 'list' }],
+    ['#/kochen/abc123', { name: 'cooking', id: 'abc123' }],
     ['#/prototyp', { name: 'prototype' }],
     ['#/prototyp/', { name: 'prototype' }],
   ])('%s', (hash, route) => {

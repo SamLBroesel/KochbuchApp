@@ -29,6 +29,9 @@
         {recipe.metadata.tags.join(' · ')}
       </p>
       {#if recipe.metadata.source}<p class="muted">Quelle: {recipe.metadata.source}</p>{/if}
+      {#if recipe.steps.length > 0}
+        <a class="start-cooking" href={routeHref({ name: 'cooking', id })}>Kochen starten</a>
+      {/if}
     </header>
 
     {#if entry.warnings.length > 0}
@@ -100,6 +103,20 @@
 
   header p {
     margin: 0;
+  }
+
+  .start-cooking {
+    display: inline-flex;
+    align-items: center;
+    min-height: 64px;
+    margin-top: 1rem;
+    padding: 0 1.5rem;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #111;
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-decoration: none;
   }
 
   .tip {

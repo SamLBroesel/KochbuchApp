@@ -3,9 +3,11 @@
   import { library } from './app/library.svelte';
   import { router } from './app/router.svelte';
   import { routeHref } from './app/routes';
+  import { settings } from './app/settings.svelte';
   import { loadGoogleIdentity } from './lib/drive/driveClient';
   import { isDriveConfigured } from './lib/drive/driveSession';
   import PrototypePage from './prototype/PrototypePage.svelte';
+  import CookingMode from './views/CookingMode.svelte';
   import RecipeDetail from './views/RecipeDetail.svelte';
   import RecipeList from './views/RecipeList.svelte';
 
@@ -13,6 +15,7 @@
 
   onMount(() => {
     void library.load();
+    void settings.load();
     // Load the Google sign-in script early, so the popup opens directly within the click on "abgleichen".
     if (online && isDriveConfigured()) {
       loadGoogleIdentity().catch((error: unknown) => console.warn('Google sign-in script not loaded', error));
@@ -22,23 +25,27 @@
 
 <svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
 
-<header class="app-bar">
-  <a class="brand" href={routeHref({ name: 'list' })}>Kochbuch</a>
-  {#if !online}<span class="offline">offline</span>{/if}
-  <a class="nav" href={routeHref({ name: 'prototype' })}>Prototyp</a>
-</header>
+{#if router.current.name === 'cooking'}
+  <CookingMode id={router.current.id} />
+{:else}
+  <header class="app-bar">
+    <a class="brand" href={routeHref({ name: 'list' })}>Kochbuch</a>
+    {#if !online}<span class="offline">offline</span>{/if}
+    <a class="nav" href={routeHref({ name: 'prototype' })}>Prototyp</a>
+  </header>
 
-<main>
-  {#if router.current.name === 'recipe'}
-    <RecipeDetail id={router.current.id} />
-  {:else if router.current.name === 'prototype'}
-    <PrototypePage />
-  {:else}
-    <RecipeList />
-  {/if}
-</main>
+  <main>
+    {#if router.current.name === 'recipe'}
+      <RecipeDetail id={router.current.id} />
+    {:else if router.current.name === 'prototype'}
+      <PrototypePage />
+    {:else}
+      <RecipeList />
+    {/if}
+  </main>
 
-<footer class="muted">Version {__APP_VERSION__}</footer>
+  <footer class="muted">Version {__APP_VERSION__}</footer>
+{/if}
 
 <style>
   .app-bar {
