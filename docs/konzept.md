@@ -28,6 +28,8 @@ Die App ist eine PWA ohne eigenen Server: GitHub Pages liefert sie aus, Google D
 
 Das Tablet arbeitet aus dem lokalen Cache. Fällt das WLAN beim Kochen aus, laufen Kochmodus, Timer und feste Sprachbefehle weiter; nur Nachfragen und Synchronisation pausieren.
 
+**Abgleich mit Drive:** Ein neues Google-Zugriffstoken gibt es nur über das Anmelde-Popup, und Browser blockieren Popups ohne Antippen. Deshalb gleicht die App still im Hintergrund ab (beim Start, wenn das Netz zurückkommt, beim Zurückkehren in die App; höchstens alle 10 Minuten), solange das Token der letzten Anmeldung noch gilt (eine Stunde). Das Token liegt dafür mit Ablaufzeit im lokalen Speicher des Geräts; es erlaubt nur Lesen und verfällt von selbst. Fehler beim stillen Abgleich bleiben unsichtbar, der Cache gilt weiter. Ist der letzte Abgleich älter als einen Tag, hebt die Rezeptliste das hervor; ein Tipp auf „Mit Drive abgleichen“ genügt (bei bestehender Zustimmung schließt sich das Popup sofort).
+
 **Technikentscheidung**
 
 | Baustein | Wahl | Begründung |

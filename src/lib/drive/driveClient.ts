@@ -1,4 +1,5 @@
 import { filesInFolderQuery, folderQuery } from './driveQuery';
+import type { StoredToken } from './storedToken';
 
 /**
  * Google Drive access straight from the browser: Google Identity Services issues a short-lived access token,
@@ -68,9 +69,17 @@ export function loadGoogleIdentity(): Promise<GoogleIdentity> {
 export class DriveClient {
   private accessToken: string | null = null;
   private expiresAt = 0;
+  /** Called when a token is issued or turns out to be invalid (null), so it can be stored. */
+  onTokenChange: ((token: StoredToken | null) => void) | null = null;
 
   constructor(private readonly clientId: string) {
     if (!clientId) throw new Error('Keine Google-Client-ID konfiguriert (VITE_GOOGLE_CLIENT_ID).');
+  }
+
+  /** Uses a token kept from an earlier sign-in; no popup needed while it is valid. */
+  restoreToken(token: StoredToken): void {
+    this.accessToken = token.accessToken;
+    this.expiresAt = token.expiresAt;
   }
 
   get isSignedIn(): boolean {
@@ -96,6 +105,7 @@ export class DriveClient {
     }
     this.accessToken = response.access_token;
     this.expiresAt = Date.now() + (response.expires_in ?? 3600) * 1000;
+    this.onTokenChange?.({ accessToken: this.accessToken, expiresAt: this.expiresAt });
   }
 
   async findFolder(name: string, parentId?: string): Promise<DriveFile | null> {
@@ -128,6 +138,13 @@ export class DriveClient {
   private async request(url: string): Promise<Response> {
     if (!this.isSignedIn) throw new Error('Nicht bei Google angemeldet.');
     const response = await fetch(url, { headers: { Authorization: `Bearer ${this.accessToken}` } });
+    if (response.status === 401) {
+      // Revoked or expired early: forget it, the next sync signs in again.
+      this.accessToken = null;
+      this.expiresAt = 0;
+      this.onTokenChange?.(null);
+      throw new Error('Die Google-Anmeldung ist abgelaufen. Bitte neu abgleichen.');
+    }
     if (!response.ok) {
       throw new Error(`Drive-Anfrage fehlgeschlagen (HTTP ${response.status}).`);
     }

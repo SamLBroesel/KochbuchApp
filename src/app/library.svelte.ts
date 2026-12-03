@@ -1,14 +1,17 @@
-import { DriveRecipeSource, ensureSignedIn } from '../lib/drive/driveSession';
+import { canSyncSilently, DriveRecipeSource, ensureSignedIn } from '../lib/drive/driveSession';
 import { buildCatalog, type CatalogEntry } from '../lib/recipes/catalog';
 import { IndexedDbRecipeStore } from '../lib/recipes/recipeStore';
 import { syncRecipes, type SyncReport } from '../lib/recipes/sync';
 import { getValue, openDatabase, putValue, STORES } from '../lib/storage/db';
 
 const LAST_SYNC_KEY = 'lastSync';
+/** Background syncs (start, back online, back in the app) run at most this often. */
+const BACKGROUND_SYNC_INTERVAL_MS = 10 * 60_000;
 
 /**
- * The recipe collection as the UI sees it: loaded from the local cache at start, refreshed from Drive on request.
- * Cooking never depends on Drive; without a sync the cached recipes stay usable.
+ * The recipe collection as the UI sees it: loaded from the local cache at start, refreshed from Drive in the
+ * background when possible and on request. Cooking never depends on Drive; without a sync the cached recipes
+ * stay usable.
  */
 class Library {
   entries = $state<CatalogEntry[]>([]);
@@ -34,11 +37,25 @@ class Library {
     }
   }
 
-  /** Must be started from a user gesture: the first sync opens the Google sign-in popup. */
-  async sync(): Promise<void> {
+  /** Must be started from a user gesture: without a valid token it opens the Google sign-in popup. */
+  sync(): Promise<void> {
+    return this.run(false);
+  }
+
+  /**
+   * Syncs without asking: only when online and a token from an earlier sign-in is still valid, because
+   * a new sign-in needs a popup. Failures stay quiet; the cached recipes remain in use.
+   */
+  syncInBackground(): Promise<void> {
+    const recent = this.lastSync !== null && Date.now() - this.lastSync < BACKGROUND_SYNC_INTERVAL_MS;
+    if (recent || !navigator.onLine || !canSyncSilently()) return Promise.resolve();
+    return this.run(true);
+  }
+
+  private async run(silent: boolean): Promise<void> {
     if (this.syncing || !this.store || !this.db) return;
     this.syncing = true;
-    this.error = '';
+    if (!silent) this.error = '';
     try {
       const drive = await ensureSignedIn();
       this.lastReport = await syncRecipes(new DriveRecipeSource(drive), this.store);
@@ -46,7 +63,8 @@ class Library {
       this.lastSync = Date.now();
       await putValue(this.db, STORES.settings, this.lastSync, LAST_SYNC_KEY);
     } catch (error) {
-      this.error = message(error);
+      if (silent) console.warn('Background sync failed', error);
+      else this.error = message(error);
     } finally {
       this.syncing = false;
     }

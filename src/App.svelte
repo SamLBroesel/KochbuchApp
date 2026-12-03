@@ -23,7 +23,8 @@
   });
 
   onMount(() => {
-    void library.load();
+    // Cached recipes first, then a quiet sync with Drive if that works without signing in again.
+    void library.load().then(() => library.syncInBackground());
     void settings.load();
     void timers.init();
     // Load the Google sign-in script early, so the popup opens directly within the click on "abgleichen".
@@ -33,7 +34,18 @@
   });
 </script>
 
-<svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
+<svelte:window
+  ononline={() => {
+    online = true;
+    void library.syncInBackground();
+  }}
+  onoffline={() => (online = false)}
+/>
+<svelte:document
+  onvisibilitychange={() => {
+    if (document.visibilityState === 'visible') void library.syncInBackground();
+  }}
+/>
 
 {#if router.current.name === 'cooking'}
   <CookingMode id={router.current.id} />

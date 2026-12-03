@@ -2,22 +2,22 @@
   import { library } from '../app/library.svelte';
   import { routeHref } from '../app/routes';
   import { isDriveConfigured } from '../lib/drive/driveSession';
+  import { timers } from '../app/timers.svelte';
   import { allTags, filterCatalog } from '../lib/recipes/catalog';
+  import { formatSyncAge, isSyncStale } from '../lib/recipes/syncAge';
 
   let query = $state('');
   let selectedTags = $state<string[]>([]);
 
   const tags = $derived(allTags(library.entries));
   const visible = $derived(filterCatalog(library.entries, query, selectedTags));
+  // timers.now ticks every second, so the age stays current.
+  const stale = $derived(isDriveConfigured() && isSyncStale(library.lastSync, timers.now));
 
   function toggleTag(tag: string): void {
     selectedTags = selectedTags.includes(tag)
       ? selectedTags.filter((t) => t !== tag)
       : [...selectedTags, tag];
-  }
-
-  function formatSyncTime(timestamp: number): string {
-    return new Date(timestamp).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
   }
 
   function syncSummary(): string {
@@ -37,14 +37,19 @@
 
 <section class="toolbar">
   <input type="search" placeholder="Suchen: Titel oder Zutat" bind:value={query} aria-label="Suchen" />
-  <button onclick={() => library.sync()} disabled={library.syncing || !isDriveConfigured()}>
+  <button
+    class:primary={stale}
+    onclick={() => library.sync()}
+    disabled={library.syncing || !isDriveConfigured()}
+  >
     {library.syncing ? 'Gleiche ab …' : 'Mit Drive abgleichen'}
   </button>
 </section>
 
-<p class="muted status">
-  {#if library.lastSync}Zuletzt abgeglichen: {formatSyncTime(library.lastSync)}. {syncSummary()}{:else}Noch
+<p class="status" class:muted={!stale} class:stale>
+  {#if library.lastSync}Zuletzt abgeglichen {formatSyncAge(library.lastSync, timers.now)}. {syncSummary()}{:else}Noch
     nicht mit Google Drive abgeglichen.{/if}
+  {#if stale && library.lastSync}Bitte abgleichen, damit neue Rezepte auf dem Tablet sind.{/if}
 </p>
 {#if library.error}<p class="error">{library.error}</p>{/if}
 
@@ -99,6 +104,10 @@
   .status {
     margin: 0.5rem 0;
     font-size: 0.85rem;
+  }
+
+  .status.stale {
+    color: var(--accent);
   }
 
   .tags {
