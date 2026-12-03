@@ -230,12 +230,12 @@ Der Prototyp ist eingerichtet: leere PWA mit drei Testbereichen (Timer, Sprache,
 
 | Prüfung | Ergebnis | Entscheidung |
 | --- | --- | --- |
-| PWA über GitHub Pages, Start offline | offen | |
+| PWA über GitHub Pages, Start offline | läuft, lässt sich auf dem Tablet installieren | trägt |
 | Google-Anmeldung im Testmodus (eine Woche) | offen | |
 | `drive.file` sieht am PC angelegte Dateien | offen | ggf. `drive.readonly` |
-| „Weiter“ per Web Speech API, auch mit Dunstabzug | offen | |
+| „Weiter“ per Web Speech API, auch mit Dunstabzug | „Weiter“ und Vorlesen funktionieren; Dauerbetrieb (Zuhören nach jeder Antwort neu starten) unbefriedigend | kein Dauerzuhören über Web Speech; Auslösen per Aktivierungswort oder Antippen |
 | Aktivierungswort „Hey Koch“ | am PC mit synthetischer Stimme erkannt, am Tablet offen | Vosk (siehe unten) |
-| Timer 30 Min. bei Bildschirm aus (Verspätung der Meldung) | offen | |
+| Timer 30 Min. bei Bildschirm aus (Verspätung der Meldung) | Timer läuft bei Bildschirm aus weiter, Bildschirm-an-Sperre funktioniert; Verspätung der Meldung noch nicht notiert | trägt |
 
 **Aktivierungswort: Auswahl der Bibliothek (Stand 03.12.2026)**
 
@@ -254,7 +254,7 @@ Messung am PC (Chrome, synthetische deutsche Stimme, Satz „Das Wasser kocht gl
 
 Umsetzung: Nach „Hey Koch“ gibt Vosk das Mikrofon frei (Android teilt es nicht zuverlässig), ein kurzer Ton folgt, die Web Speech API hört einen Befehl, danach übernimmt Vosk wieder. Das Modell wird beim Deployment von alphacephei.com geladen (`npm run model`), nicht eingecheckt, und im Browser per Cache API für den Offline-Betrieb gespeichert.
 
-Noch am Tablet zu prüfen: Trefferquote mit echter Stimme und Dunstabzug, Fehlauslösungen im normalen Gespräch, Akku und Wärme bei Dauerbetrieb, Ladezeit des Modells.
+Noch am Tablet zu prüfen: Trefferquote mit echter Stimme und Dunstabzug, Fehlauslösungen im normalen Gespräch, Akku und Wärme bei längerem Betrieb, Ladezeit des Modells.
 
 **Offene Fragen**
 

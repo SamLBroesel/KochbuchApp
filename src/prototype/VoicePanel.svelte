@@ -11,7 +11,7 @@
    * - "Weiter" by voice via the Web Speech API, recognition paused while the app speaks.
    * - Wake word "Hey Koch" detected locally with Vosk. On a hit Vosk releases the microphone,
    *   a short beep sounds, Web Speech listens for one command, then Vosk takes over again.
-   * The button and "Dauerbetrieb" remain as a fallback and for the extractor hood test.
+   * The button remains as a fallback to listen without the wake word.
    */
 
   const DEMO_STEPS = [
@@ -30,7 +30,6 @@
   const speech = new SpeechController();
   let step = $state(0);
   let listening = $state(false);
-  let continuous = $state(false);
   let heard = $state('');
   let error = $state('');
 
@@ -57,7 +56,6 @@
         break;
       case 'stop':
         speech.stopSpeaking();
-        continuous = false;
         break;
       default:
         await speech.speak('Das habe ich nicht verstanden.');
@@ -68,21 +66,9 @@
     await speech.speak(DEMO_STEPS[step] ?? '');
   }
 
-  async function listen(): Promise<void> {
+  function listen(): Promise<void> {
     error = '';
-    do {
-      listening = true;
-      try {
-        const text = await speech.listenOnce();
-        listening = false;
-        await handle(text);
-      } catch (e) {
-        error = e instanceof Error ? e.message : String(e);
-        continuous = false;
-      } finally {
-        listening = false;
-      }
-    } while (continuous);
+    return listenOnceSafely();
   }
 
   async function onWake(): Promise<void> {
@@ -133,7 +119,6 @@
   }
 
   onDestroy(() => {
-    continuous = false;
     detector?.stop();
     speech.stopListening();
     speech.stopSpeaking();
@@ -161,7 +146,6 @@
       {listening ? 'Ich höre zu …' : 'Zuhören (ohne Aktivierungswort)'}
     </button>
     <button onclick={speakStep}>Vorlesen</button>
-    <label><input type="checkbox" bind:checked={continuous} /> Dauerbetrieb</label>
   </div>
   <p class="muted">Befehl erkannt: {heard || '–'}</p>
   {#if error}<p class="error">{error}</p>{/if}
@@ -178,11 +162,5 @@
     gap: 0.75rem;
     align-items: center;
     margin-block: 0.5rem;
-  }
-
-  input[type='checkbox'] {
-    min-height: auto;
-    width: 1.5rem;
-    height: 1.5rem;
   }
 </style>
