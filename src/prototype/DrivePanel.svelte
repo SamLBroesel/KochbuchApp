@@ -18,13 +18,21 @@
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '';
 
   let client: DriveClient | null = null;
-  let scope = $state(SCOPE_APP_FILES);
+  // Tablet test showed drive.file cannot see recipes created on the PC, so read-all is the default.
+  let scope = $state(SCOPE_READ_ALL);
   let signedIn = $state(false);
   let busy = $state(false);
   let files = $state<DriveFile[]>([]);
   let content = $state('');
   let status = $state('');
   let error = $state('');
+
+  function onScopeChange(): void {
+    client = null;
+    signedIn = false;
+    files = [];
+    status = 'Berechtigung geändert, bitte neu anmelden.';
+  }
 
   async function run(action: () => Promise<void>): Promise<void> {
     busy = true;
@@ -92,7 +100,7 @@
   {/if}
 
   <div class="row">
-    <select bind:value={scope} aria-label="Berechtigung" disabled={signedIn}>
+    <select bind:value={scope} onchange={onScopeChange} aria-label="Berechtigung">
       <option value={SCOPE_APP_FILES}>drive.file (nur eigene Dateien)</option>
       <option value={SCOPE_READ_ALL}>drive.readonly (alles lesen)</option>
     </select>

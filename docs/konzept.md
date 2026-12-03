@@ -232,7 +232,7 @@ Der Prototyp ist eingerichtet: leere PWA mit drei Testbereichen (Timer, Sprache,
 | --- | --- | --- |
 | PWA über GitHub Pages, Start offline | läuft, lässt sich auf dem Tablet installieren | trägt |
 | Google-Anmeldung im Testmodus (eine Woche) | offen | |
-| `drive.file` sieht am PC angelegte Dateien | offen | ggf. `drive.readonly` |
+| `drive.file` sieht am PC angelegte Dateien | nein: Rezept am PC angelegt, nur mit `drive.readonly` sichtbar (PC, 03.12.2026) | `drive.readonly`; für das Bearbeiten in Phase 4 wird Schreibzugriff (`drive`) nötig |
 | „Weiter“ per Web Speech API, auch mit Dunstabzug | „Weiter“ und Vorlesen funktionieren; Dauerbetrieb (Zuhören nach jeder Antwort neu starten) unbefriedigend | kein Dauerzuhören über Web Speech; Auslösen per Aktivierungswort oder Antippen |
 | Aktivierungswort „Hey Koch“ | am PC mit synthetischer Stimme erkannt, am Tablet offen | Vosk (siehe unten) |
 | Timer 30 Min. bei Bildschirm aus (Verspätung der Meldung) | Timer läuft bei Bildschirm aus weiter, Bildschirm-an-Sperre funktioniert; Verspätung der Meldung noch nicht notiert | trägt |
