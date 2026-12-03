@@ -235,7 +235,7 @@ Der Prototyp ist eingerichtet: leere PWA mit drei Testbereichen (Timer, Sprache,
 | `drive.file` sieht am PC angelegte Dateien | nein: Rezept am PC angelegt, nur mit `drive.readonly` sichtbar (PC, 03.12.2026) | `drive.readonly`; für das Bearbeiten in Phase 4 wird Schreibzugriff (`drive`) nötig |
 | „Weiter“ per Web Speech API, auch mit Dunstabzug | „Weiter“ und Vorlesen funktionieren; Dauerbetrieb (Zuhören nach jeder Antwort neu starten) unbefriedigend | kein Dauerzuhören über Web Speech; Auslösen per Aktivierungswort oder Antippen |
 | Aktivierungswort „Hey Koch“ | am PC mit synthetischer Stimme erkannt, am Tablet offen | Vosk (siehe unten) |
-| Timer 30 Min. bei Bildschirm aus (Verspätung der Meldung) | Timer läuft bei Bildschirm aus weiter, Bildschirm-an-Sperre funktioniert; Verspätung der Meldung noch nicht notiert | trägt |
+| Timer 30 Min. bei Bildschirm aus (Verspätung der Meldung) | Timer läuft bei Bildschirm aus weiter, Bildschirm-an-Sperre funktioniert. Meldung kam „etwas später“ als der Ablauf, der Signalton war zu unauffällig | trägt; im Kochmodus Bildschirm per Wake Lock anlassen, damit die Meldung pünktlich kommt. Signal lauter und wiederholt, bis „Alarm aus“ (umgesetzt im Prototyp) |
 
 **Aktivierungswort: Auswahl der Bibliothek (Stand 03.12.2026)**
 

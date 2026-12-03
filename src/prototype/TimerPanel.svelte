@@ -6,7 +6,7 @@
   import { TimerStore } from '../lib/timer/timerStore';
   import { ScreenWakeLock } from '../lib/wakeLock';
   import { SpeechController } from '../lib/voice/speech';
-  import { playAlarm } from './alarm';
+  import { startAlarm } from './alarm';
 
   /*
    * Prototype check: does a timer survive a switched-off screen / background tab?
@@ -29,6 +29,8 @@
   const announced = new SvelteSet<string>();
   let lastTick = Date.now();
   let interval: ReturnType<typeof setInterval> | undefined;
+  let stopAlarm: (() => void) | null = null;
+  let ringing = $state(false);
 
   function log(message: string): void {
     events = [`${new Date().toLocaleTimeString('de-DE')} ${message}`, ...events].slice(0, 20);
@@ -43,11 +45,24 @@
         announced.add(timer.id);
         const lateBy = Math.round((now - timer.endsAt) / 1000);
         log(`„${timer.name}“ abgelaufen (Meldung ${lateBy} s nach Ablauf)`);
-        playAlarm();
-        navigator.vibrate?.([400, 200, 400]);
-        void speech.speak(`${timer.name} ist fertig.`);
+        ring(`${timer.name} ist fertig.`);
       }
     }
+  }
+
+  function ring(announcement: string): void {
+    stopAlarm?.();
+    stopAlarm = startAlarm();
+    ringing = true;
+    // Announce in the pause between two alarm patterns.
+    setTimeout(() => void speech.speak(announcement), 1600);
+  }
+
+  function silence(): void {
+    stopAlarm?.();
+    stopAlarm = null;
+    ringing = false;
+    speech.stopSpeaking();
   }
 
   async function start(): Promise<void> {
@@ -69,6 +84,7 @@
   }
 
   async function remove(timer: CookingTimer): Promise<void> {
+    silence();
     timers = timers.filter((t) => t.id !== timer.id);
     announced.delete(timer.id);
     await store?.remove(timer.id);
@@ -104,6 +120,7 @@
 
   onDestroy(() => {
     clearInterval(interval);
+    silence();
     void wakeLock.release();
   });
 </script>
@@ -118,6 +135,10 @@
     <span>Minuten</span>
     <button class="primary" onclick={start}>Starten</button>
   </div>
+
+  {#if ringing}
+    <button class="primary alarm-off" onclick={silence}>Alarm aus</button>
+  {/if}
 
   <ul>
     {#each timers as timer (timer.id)}
@@ -148,6 +169,13 @@
     flex-wrap: wrap;
     gap: 0.75rem;
     align-items: center;
+  }
+
+  .alarm-off {
+    width: 100%;
+    min-height: 96px;
+    font-size: 1.6rem;
+    margin-top: 1rem;
   }
 
   input[type='number'] {
