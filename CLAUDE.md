@@ -40,7 +40,7 @@ Vor jedem Commit müssen `npm run check` und `npm run test` grün sein.
 
 ## Datenformat: Cooklang mit eigenen Erweiterungen
 
-Jedes Rezept ist eine `.cook`-Datei in `Kochbuch/rezepte/`. Bilder liegen in `Kochbuch/bilder/`. Der Parser wird selbst geschrieben (oder eine Bibliothek erweitert), weil wir Erweiterungen brauchen, die Standard-Cooklang nicht kennt. Der Parser ist der wichtigste testbare Kern: jede Regel unten bekommt Unit-Tests, `docs/beispiele/Rindergulasch.cook` dient als Referenzrezept.
+Jedes Rezept ist eine `.cook`-Datei in `Kochbuch/rezepte/`. Bilder liegen in `Kochbuch/bilder/`. Der Parser wird selbst geschrieben (oder eine Bibliothek erweitert), weil wir Erweiterungen brauchen, die Standard-Cooklang nicht kennt. Das Format ist noch nicht endgültig: Ergeben sich in Phase 3 neue Anforderungen, Regeln hier und in `docs/konzept.md` anpassen, solange noch keine Bestandsrezepte migriert sind. Der Parser ist der wichtigste testbare Kern: jede Regel unten bekommt Unit-Tests, `docs/beispiele/Rindergulasch.cook` dient als Referenzrezept.
 
 | Regel                       | Schreibweise                                                         | Verhalten der App                                                          |
 | --------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -80,9 +80,10 @@ Sprachfunktionen lassen sich nicht sinnvoll automatisiert testen. Logik dahinter
 
 1. **Prototyp – Risiken klären** (abgeschlossen 03.12.2026: Architektur trägt)
    Leere PWA auf GitHub Pages, Drive-Anmeldung, eine Datei lesen, Aktivierungswort + „Weiter“, ein Timer bei ausgeschaltetem Bildschirm. Ergebnis: Entscheidung, ob die Architektur trägt. Ergebnisse in `docs/konzept.md` unter „Risiken und offene Punkte“ festhalten.
-2. **Migration** ← aktuell
+2. **Migration** (zurückgestellt bis nach Phase 3: das `.cook`-Format soll sich erst bei der Umsetzung des Kochmodus festigen)
    Bestandsrezepte (Word, Google-Notizen-Export) nach den Konventionen oben in `.cook` umwandeln.
-3. **Kochmodus (Kern):** Rezeptliste, Detailansicht, Kochmodus, Vorlesen, feste Sprachbefehle, Hintergrund-Timer, lokaler Cache.
+3. **Kochmodus (Kern)** ← aktuell
+   Rezeptliste, Detailansicht, Kochmodus, Vorlesen, feste Sprachbefehle, Hintergrund-Timer, lokaler Cache.
 4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, neues Rezept aus Freitext, Portionen umrechnen, Mise en place.
 
 Beim Abschluss einer Phase den Pfeil „← aktuell“ weiterschieben.

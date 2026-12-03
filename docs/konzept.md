@@ -274,7 +274,7 @@ Ergebnis am Tablet: „Hey Koch“ wird gut erkannt, mit einer kurzen Bedenkseku
 Die Umsetzung läuft in vier Phasen; jede endet mit etwas, das ich beim Kochen ausprobieren kann.
 
 1. **Prototyp (Risiken klären):** leere PWA auf GitHub Pages, Drive-Anmeldung, eine Datei lesen, Aktivierungswort + „Weiter“, ein Timer mit Bildschirm aus. Ergebnis: Entscheidung, ob die Architektur trägt.
-2. **Migration:** Probelauf mit 3 Rezepten, dann alle Rezepte nach Cooklang umwandeln und in Drive ablegen.
+2. **Migration:** Probelauf mit 3 Rezepten, dann alle Rezepte nach Cooklang umwandeln und in Drive ablegen. *Zurückgestellt (03.12.2026) bis nach Phase 3:* Der genaue Aufbau der `.cook`-Dateien soll offen bleiben, bis sich bei der Umsetzung des Kochmodus die Anforderungen zeigen. Bis dahin dient das Rindergulasch als Testrezept.
 3. **Kochmodus (Kern):** Rezeptliste, Detailansicht, Kochmodus mit Schritten, Vorlesen, festen Sprachbefehlen und Hintergrund-Timern, lokaler Cache.
 4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, neues Rezept aus Freitext, Portionen umrechnen, Mise en place.
 
