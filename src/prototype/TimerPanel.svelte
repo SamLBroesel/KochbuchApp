@@ -6,7 +6,7 @@
   import { TimerStore } from '../lib/timer/timerStore';
   import { ScreenWakeLock } from '../lib/wakeLock';
   import { SpeechController } from '../lib/voice/speech';
-  import { startAlarm } from './alarm';
+  import { ringAlarm } from './alarm';
 
   /*
    * Prototype check: does a timer survive a switched-off screen / background tab?
@@ -52,10 +52,15 @@
 
   function ring(announcement: string): void {
     stopAlarm?.();
-    stopAlarm = startAlarm();
+    const alarm = ringAlarm(() => speech.speak(announcement));
+    stopAlarm = alarm.stop;
     ringing = true;
-    // Announce in the pause between two alarm patterns.
-    setTimeout(() => void speech.speak(announcement), 1600);
+    void alarm.finished.then(() => {
+      if (stopAlarm === alarm.stop) {
+        stopAlarm = null;
+        ringing = false;
+      }
+    });
   }
 
   function silence(): void {

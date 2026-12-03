@@ -149,7 +149,7 @@ Timer laufen im Hintergrund und blockieren nie das Weiterschalten.
 1. Enthält ein Schritt eine Zeitangabe, fragt die App beim Vorlesen: „Timer für die Sauce, 45 Minuten, starten?“
 2. „Ja“ startet ihn. Ich kann sofort mit „Weiter“ zum nächsten Schritt.
 3. Eine Leiste oben zeigt alle laufenden Timer mit Namen und Restzeit, mehrere parallel.
-4. Läuft ein Timer ab: Signalton und Ansage „Die Sauce ist fertig, aus Schritt 3“. Antippen springt zum Schritt.
+4. Läuft ein Timer ab: Tonfolge, direkt danach die Ansage „Die Sauce ist fertig, aus Schritt 3“, dann die Tonfolge noch einmal; danach endet der Alarm von selbst. „Alarm aus“ bricht ihn vorher ab. Der abgelaufene Timer bleibt in der Timer-Leiste sichtbar markiert, bis ich ihn entferne. Antippen springt zum Schritt.
 5. Freie Timer per Sprache: „Stell einen Timer für 5 Minuten, Ofen“.
 
 Timer bleiben erhalten, wenn ich zwischendurch in ein anderes Rezept wechsle (z. B. Beilage aus separatem Rezept).
@@ -231,11 +231,11 @@ Der Prototyp ist eingerichtet: leere PWA mit drei Testbereichen (Timer, Sprache,
 | Prüfung | Ergebnis | Entscheidung |
 | --- | --- | --- |
 | PWA über GitHub Pages, Start offline | läuft, lässt sich auf dem Tablet installieren | trägt |
-| Google-Anmeldung im Testmodus (eine Woche) | offen | |
+| Google-Anmeldung im Testmodus (eine Woche) | Anmeldung auf PC und Tablet erfolgreich, Rezepte sichtbar (nach Eintrag als Testnutzer); Langzeitbeobachtung offen | |
 | `drive.file` sieht am PC angelegte Dateien | nein: Rezept am PC angelegt, nur mit `drive.readonly` sichtbar (PC, 03.12.2026) | `drive.readonly`; für das Bearbeiten in Phase 4 wird Schreibzugriff (`drive`) nötig |
 | „Weiter“ per Web Speech API, auch mit Dunstabzug | „Weiter“ und Vorlesen funktionieren; Dauerbetrieb (Zuhören nach jeder Antwort neu starten) unbefriedigend | kein Dauerzuhören über Web Speech; Auslösen per Aktivierungswort oder Antippen |
-| Aktivierungswort „Hey Koch“ | am PC mit synthetischer Stimme erkannt, am Tablet offen | Vosk (siehe unten) |
-| Timer 30 Min. bei Bildschirm aus (Verspätung der Meldung) | Timer läuft bei Bildschirm aus weiter, Bildschirm-an-Sperre funktioniert. Meldung kam „etwas später“ als der Ablauf, der Signalton war zu unauffällig | trägt; im Kochmodus Bildschirm per Wake Lock anlassen, damit die Meldung pünktlich kommt. Signal lauter und wiederholt, bis „Alarm aus“ (umgesetzt im Prototyp) |
+| Aktivierungswort „Hey Koch“ | am Tablet gut erkannt, reagiert mit kurzer Verzögerung; Laden des Modells ca. 15 s | Vosk (siehe unten) |
+| Timer 30 Min. bei Bildschirm aus (Verspätung der Meldung) | Timer läuft bei Bildschirm aus weiter, Bildschirm-an-Sperre funktioniert. Erster Test: Meldung kam „etwas später“, Signalton zu unauffällig. Nach Umbau (lautere Tonfolge) gut hörbar, auch bei Bildschirm aus | trägt; Ablauf des Alarms siehe Abschnitt Timer |
 
 **Aktivierungswort: Auswahl der Bibliothek (Stand 03.12.2026)**
 
@@ -254,7 +254,7 @@ Messung am PC (Chrome, synthetische deutsche Stimme, Satz „Das Wasser kocht gl
 
 Umsetzung: Nach „Hey Koch“ gibt Vosk das Mikrofon frei (Android teilt es nicht zuverlässig), ein kurzer Ton folgt, die Web Speech API hört einen Befehl, danach übernimmt Vosk wieder. Das Modell wird beim Deployment von alphacephei.com geladen (`npm run model`), nicht eingecheckt, und im Browser per Cache API für den Offline-Betrieb gespeichert.
 
-Noch am Tablet zu prüfen: Trefferquote mit echter Stimme und Dunstabzug, Fehlauslösungen im normalen Gespräch, Akku und Wärme bei längerem Betrieb, Ladezeit des Modells.
+Ergebnis am Tablet: „Hey Koch“ wird gut erkannt, mit einer kurzen Bedenksekunde; das Modell lädt in ca. 15 s. Für Phase 3: Modell beim Öffnen eines Rezepts im Hintergrund vorladen, damit es beim Kochstart bereit ist. Noch offen: Dunstabzug, Fehlauslösungen im Gespräch, Akku und Wärme bei längerem Betrieb.
 
 **Offene Fragen**
 
