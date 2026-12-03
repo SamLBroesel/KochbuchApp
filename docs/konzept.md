@@ -1,0 +1,263 @@
+# Konzept Kochbuch-App mit Kochmodus
+
+Dec 3, 2026 · @André
+
+## Ziel und Rahmenbedingungen
+
+Eine Web-App verwaltet meine Rezepte und führt mich am Android-Tablet freihändig durchs Kochen: Schritte werden vorgelesen, per Sprache weitergeschaltet, Timer laufen im Hintergrund, Nachfragen beantwortet die App.
+
+**Rahmenbedingungen**
+
+- Einzelnutzer: nur ich koche damit, keine Benutzerverwaltung.
+- Keine laufenden Kosten: kein Server, kein Abo. Einzige Ausnahme sind Cent-Beträge für Sprachmodell-Aufrufe bei Bedarf.
+- Gerät beim Kochen: Android-Tablet. Am PC wird gepflegt und bearbeitet.
+- Ablage: Google Drive, damit Tablet und PC auf denselben Bestand zugreifen.
+- Echo Show 10 ist nicht Teil der App. Er bleibt für Musik oder eigene Alexa-Timer.
+
+**Nicht im Umfang (vorerst)**
+
+- Einkaufslisten, Wochenplanung, Nährwerte
+- Teilen mit anderen Personen
+- Alexa-Skill
+
+## Architektur
+
+Die App ist eine PWA ohne eigenen Server: GitHub Pages liefert sie aus, Google Drive hält die Rezepte, die Claude API wird nur für freie Nachfragen gerufen.
+
+&#91;embedded content: Architektur · Tablet, zwei kostenlose Dienste, eine API\]
+
+Das Tablet arbeitet aus dem lokalen Cache. Fällt das WLAN beim Kochen aus, laufen Kochmodus, Timer und feste Sprachbefehle weiter; nur Nachfragen und Synchronisation pausieren.
+
+**Technikentscheidung**
+
+| Baustein | Wahl | Begründung |
+| --- | --- | --- |
+| Sprache und UI | TypeScript, Vite, Svelte | Kleines Bundle, startet auf dem Tablet sofort. Sprach- und Drive-Zugriff sind Browser-APIs; Blazor bräuchte dafür JS-Interop und lädt deutlich mehr. |
+| Cooklang-Parser | vorhandene JS-Bibliothek prüfen, sonst eigener | Format ist einfach, ein eigener Parser ist überschaubar |
+| Offline | Service Worker + IndexedDB | App und Rezepte liegen lokal auf dem Tablet |
+| Hosting | GitHub Pages, Deployment per GitHub Actions | kostenlos, jeder Push aktualisiert die App |
+| Drive-Zugriff | Google Identity Services + Drive API im Browser | keine Server-Komponente nötig |
+
+## Datenformat
+
+Jedes Rezept ist eine Textdatei im Format [Cooklang](https://cooklang.org) (`.cook`). Zutaten, Geräte und Zeiten werden direkt im Schritttext markiert. Daraus leitet die App Zutatenliste, Zutaten pro Schritt und Timer ab.
+
+| Markierung | Bedeutung | Beispiel |
+| --- | --- | --- |
+| `@Name{Menge%Einheit}` | Zutat | `@Mehl{250%g}` |
+| `#Name{}` | Gerät | `#Topf{}` |
+| `~Name{Dauer%Einheit}` | Timer | `~Sauce{20%Minuten}` |
+| `---` Kopfbereich | Metadaten | Portionen, Tags, Quelle |
+| Leerzeile | neuer Schritt |  |
+
+Beispiel:
+
+```
+---
+title: Rindergulasch
+tags: [Fleisch, Schmorgericht, Hauptgericht]
+servings: 2-3
+---
+
+> Die Schalotten und das Tomatenmark sind entscheidend für die Soße, beim Anrösten Zeit lassen. Zusammen mit dem mehrfach eingekochten Rotwein entsteht ein kräftiger Geschmack, auch ohne viele zusätzliche Gewürze.
+
+= Fleisch anbraten
+
+@Rindergulasch{500%g} trocken tupfen. @Butterschmalz{1-2%EL}(oder Öl) im #Schmortopf{} stark erhitzen und das Fleisch portionsweise bei hoher Hitze anbraten. Herausnehmen, den Bratensatz im Topf lassen.
+
+= Schalotten rösten
+
+@Schalotten{300-350%g} fein würfeln und bei mittlerer Hitze ~Schalotten{10-15%Minuten} goldbraun braten. @Knoblauchzehen{1-2} und @Tomatenmark{1%EL}(gehäuft) dazugeben und ~Tomatenmark{1-2%Minuten} mitrösten. Für eine besonders dunkle Soße @Zucker{1/2%TL}(optional) mitrösten.
+
+> Der Zucker unterstützt die Karamellisierung und rundet die Säure des Rotweins ab.
+
+= Mit Rotwein ablöschen
+
+@Rotwein{100%ml}(trocken) in zwei Portionen angießen und jeweils etwas einkochen lassen, insgesamt ~Rotwein{5%Minuten}. Dabei den Bratensatz vom Topfboden lösen.
+
+= Brühe und Gewürze hinzufügen
+
+@Rinderbrühe{300%ml} angießen. Das Fleisch zurückgeben, @Paprikapulver{1%EL}(edelsüß, gehäuft), @Cayennepfeffer{1%Messerspitze}(klein) und etwas @schwarzer Pfeffer{} einrühren. Zunächst nur leicht mit @Salz{} würzen. Nach Geschmack etwas @Majoran{}(optional) dazugeben.
+
+= Schmoren
+
+Mit Deckel auf kleiner Hitze ~Schmoren{2-2.5%Stunden} sanft köcheln lassen, bis das Fleisch weich ist. Gelegentlich umrühren und bei Bedarf etwas Brühe nachgießen.
+
+= Abschmecken
+
+Ist die Soße zu dünn, ohne Deckel ~Einkochen{10-15%Minuten} einkochen lassen. Zum Schluss mit Salz und Pfeffer abschmecken.
+```
+
+**Ordnerstruktur in Google Drive**
+
+```
+Kochbuch/
+├── rezepte/
+│   ├── Spaghetti Bolognese.cook
+│   └── Gulasch.cook
+├── bilder/
+│   └── Gulasch.jpg
+└── einstellungen.json
+```
+
+Die Dateien bleiben ohne App lesbar und lassen sich mit jedem Editor bearbeiten. Das ist zugleich das Backup-Konzept: Drive versioniert, und der Ordner lässt sich jederzeit kopieren.
+
+### Konventionen für alle Rezepte
+
+Diese Regeln gelten für die Umwandlung der Bestandsrezepte und für neue Rezepte; erprobt am Rindergulasch. Bereiche sind eine eigene Erweiterung, Standard-Cooklang-Werkzeuge kennen sie nicht.
+
+| Regel | Schreibweise | Verhalten der App |
+| --- | --- | --- |
+| Schritt-Titel | `= Schmoren` vor dem Schritt | zeigt den Titel groß an und liest ihn vor |
+| Mengenbereich | `@Schalotten{300-350%g}` | zeigt „300–350 g“, rechnet beide Grenzen um |
+| Zeitbereich | `~Schmoren{2-2.5%Stunden}` | Ansage nennt den Bereich, Timer läuft bis zur Untergrenze, dann „bitte prüfen“ |
+| Portionen als Bereich | `servings: 2-3` | Umrechnen bezieht sich auf die Untergrenze |
+| Optionale Zutat | `@Zucker{1/2%TL}(optional)` | in der Zutatenliste abgesetzt dargestellt |
+| Zutat mit Zusatz | `@Paprikapulver{1%EL}(edelsüß, gehäuft)` | Zusatz erscheint hinter der Zutat |
+| Zutat ohne Menge | `@Salz{}` | erscheint ohne Menge in der Liste |
+| Wiederholte Zutat | beim zweiten Mal ohne `@` | keine doppelte Zeile in der Zutatenliste |
+| Allgemeiner Tipp | `> …` vor dem ersten Schritt | wird vor dem Kochstart angezeigt und auf Wunsch vorgelesen |
+| Tipp zu einem Schritt | `> …` nach dem Schritt | erscheint unter genau diesem Schritt |
+| Bedingter Timer | Timer normal markieren | App bietet ihn an, „Nein“ überspringt |
+| Zutat nirgends verwendet | in den passenden Schritt einbauen | jede Zutat erscheint in mindestens einem Schritt |
+
+Dezimalzahlen im Format mit Punkt (`2.5`), die App zeigt sie mit Komma an.
+
+## Funktionen
+
+Die App hat zwei Modi: Übersicht zum Finden und Pflegen, Kochmodus zum freihändigen Kochen.
+
+### Rezeptübersicht und Pflege
+
+- Liste aller Rezepte mit Suche (Titel, Zutat) und Filter nach Tags
+- Detailansicht: Bild, Zutatenliste, Schritte, Portionen umrechnen
+- Bearbeiten im Formular mit Live-Vorschau; im Hintergrund wird die `.cook`-Datei geschrieben
+- Neues Rezept aus Freitext: Text einfügen, das Sprachmodell wandelt ihn in Cooklang um, ich prüfe und speichere
+
+### Kochmodus
+
+- Vollbild, ein Schritt pro Bildschirm, große Schrift, lesbar aus ca. 1,5 m
+- Unter dem Schritt die Zutaten genau dieses Schritts mit Mengen für die gewählte Portionenzahl
+- Fortschritt oben („Schritt 4 von 9“), Wischen als Ersatz für Sprache
+- Display bleibt an, solange der Kochmodus aktiv ist
+- Vor dem Start optional „Mise en place“: alle Zutaten als Liste zum Abhaken
+
+### Timer
+
+Timer laufen im Hintergrund und blockieren nie das Weiterschalten.
+
+1. Enthält ein Schritt eine Zeitangabe, fragt die App beim Vorlesen: „Timer für die Sauce, 45 Minuten, starten?“
+2. „Ja“ startet ihn. Ich kann sofort mit „Weiter“ zum nächsten Schritt.
+3. Eine Leiste oben zeigt alle laufenden Timer mit Namen und Restzeit, mehrere parallel.
+4. Läuft ein Timer ab: Signalton und Ansage „Die Sauce ist fertig, aus Schritt 3“. Antippen springt zum Schritt.
+5. Freie Timer per Sprache: „Stell einen Timer für 5 Minuten, Ofen“.
+
+Timer bleiben erhalten, wenn ich zwischendurch in ein anderes Rezept wechsle (z. B. Beilage aus separatem Rezept).
+
+## Sprachsteuerung
+
+Ein lokales Aktivierungswort startet das Zuhören; feste Befehle erkennt die App selbst, alles andere geht als Nachfrage an das Sprachmodell.
+
+**Ablauf einer Äußerung**
+
+1. Das Aktivierungswort (z. B. „Hey Koch“) wird lokal auf dem Tablet erkannt, ohne Daten zu senden.
+2. Kurzer Ton, dann hört die Spracherkennung von Chrome einige Sekunden zu.
+3. Der erkannte Text wird zuerst gegen die Befehlsliste geprüft.
+4. Kein Befehl erkannt → Nachfrage an das Sprachmodell, mit dem ganzen Rezept und dem aktuellen Schritt als Kontext.
+5. Die Antwort wird vorgelesen. Während die App spricht, ist das Mikrofon stumm, damit sie sich nicht selbst hört.
+
+**Feste Befehle (ohne Sprachmodell)**
+
+| Ich sage | Die App |
+| --- | --- |
+| „Weiter“, „nächster Schritt“ | zeigt und liest den nächsten Schritt |
+| „Zurück“ | vorheriger Schritt |
+| „Wiederholen“, „nochmal“ | liest den aktuellen Schritt erneut |
+| „Gehe zu Schritt 5“ | springt zu Schritt 5 |
+| „Was brauche ich?“ | liest die Zutaten des aktuellen Schritts |
+| „Wie viel Mehl?“ | liest die Menge einer Zutat (aus den Daten) |
+| „Ja“ / „Nein“ | bestätigt oder verwirft einen angebotenen Timer |
+| „Timer 5 Minuten Ofen“ | startet einen freien Timer mit Namen |
+| „Wie lange noch?“ | liest die Restzeit aller Timer |
+| „Timer Sauce stoppen“ | stoppt einen Timer |
+| „Pause“ / „Stopp“ | unterbricht das Vorlesen |
+
+Die Erkennung soll tolerant sein (Synonyme, „äh“, Zahlwörter wie „fünf“). Die Liste ist erweiterbar.
+
+**Nachfragen an das Sprachmodell**
+
+- Beispiele: „Was nehme ich statt Buttermilch?“, „Kann ich das einfrieren?“, „Woran erkenne ich, dass das Öl heiß genug ist?“
+- Aufruf direkt vom Tablet an die Claude API, kurze Antworten (1–3 Sätze) zum Vorlesen
+- API-Key wird einmal in den Einstellungen eingegeben und nur lokal gespeichert, nie im Code oder in Drive
+- Ausgabenlimit in der Anthropic Console, z. B. 5 € pro Monat
+- Ohne Internet oder Key: die App sagt „Das kann ich gerade nicht beantworten“, alles andere läuft weiter
+
+**Sprachausgabe**
+
+- Android-Sprachausgabe (Web Speech API), deutsche Stimme, Tempo einstellbar
+- Mengen und Einheiten werden ausgeschrieben gesprochen („250 Gramm“, „zwei Esslöffel“)
+- Beim Weiterschalten wird der neue Schritt automatisch vorgelesen (abschaltbar)
+
+## Migration der Bestandsrezepte
+
+Die vorhandenen Rezepte werden einmalig im Chat mit Claude in Cooklang umgewandelt; die App selbst braucht dafür keinen Import.
+
+1. **Google Notizen exportieren:** über [Google Takeout](https://takeout.google.com) nur „Notizen“ auswählen. Ergebnis: eine Datei pro Notiz (HTML und JSON).
+2. **Word-Dateien sammeln:** alle Rezept-`.docx` in einen Ordner.
+3. **Probelauf mit 3 Rezepten:** hochladen, Umwandlung prüfen, Regeln festlegen (Einheiten, Tags, Umgang mit „etwas Salz“ oder „bis es goldbraun ist“).
+4. **Gesamtlauf:** alle Dateien umwandeln, als `.cook` zurückbekommen und in `Kochbuch/rezepte/` in Drive legen.
+5. **Nacharbeit:** beim ersten Kochen eines Rezepts Fehler direkt in der App korrigieren.
+
+Fotos aus den Word-Dateien werden mit extrahiert und unter `bilder/` abgelegt.
+
+Später neue Rezepte kommen über die Funktion „Neues Rezept aus Freitext“ in der App (siehe Funktionen).
+
+## Risiken und offene Punkte
+
+Fünf technische Risiken werden vor der eigentlichen Umsetzung in einem kleinen Prototyp geprüft; für jedes gibt es eine Ausweichlösung.
+
+| Risiko | Warum kritisch | Prüfung im Prototyp | Ausweichlösung |
+| --- | --- | --- | --- |
+| Google-Anmeldung im Testmodus | Google kann private OAuth-Apps zu regelmäßiger Neuanmeldung zwingen | Eine Woche nutzen, beobachten wie oft neu angemeldet werden muss | Anmeldung nur zum Synchronisieren nötig; Kochen läuft aus dem lokalen Cache |
+| Drive-Berechtigung | Mit der eingeschränkten Berechtigung sieht die App nur selbst angelegte Dateien; am PC angelegte wären unsichtbar | Datei am PC anlegen, in der App suchen | Weitere Leseberechtigung für den Ordner anfragen (im Testmodus nur für mich) |
+| Aktivierungswort | Freie Bibliotheken unterscheiden sich bei eigenen Wörtern, Lizenz und Deutsch | 2 Bibliotheken mit „Hey Koch“ testen, auch mit laufender Dunstabzugshaube | Vorgefertigtes Wort nutzen, oder Antippen bzw. Hand vor die Kamera als Auslöser |
+| Mikrofon in lauter Küche | Fehl- oder Nichterkennung beim Braten | Test am Herd | Freisprecheinrichtung per USB/Bluetooth am Tablet |
+| Bildschirm aus / App im Hintergrund | Android kann Browser-Apps einschränken, Timer könnten stocken | Timer 30 Min. laufen lassen, Tablet unberührt | Endzeit statt Countdown speichern; bei Rückkehr neu berechnen |
+
+### Prototyp (Phase 1): Stand und Ergebnisse
+
+Der Prototyp ist eingerichtet: leere PWA mit drei Testbereichen (Timer, Sprache, Drive), Deployment per GitHub Action. Ergebnisse werden hier eingetragen.
+
+| Prüfung | Ergebnis | Entscheidung |
+| --- | --- | --- |
+| PWA über GitHub Pages, Start offline | offen | |
+| Google-Anmeldung im Testmodus (eine Woche) | offen | |
+| `drive.file` sieht am PC angelegte Dateien | offen | ggf. `drive.readonly` |
+| „Weiter“ per Web Speech API, auch mit Dunstabzug | offen | |
+| Aktivierungswort „Hey Koch“ | offen | |
+| Timer 30 Min. bei Bildschirm aus (Verspätung der Meldung) | offen | |
+
+**Kandidaten für das Aktivierungswort** (im Prototyp zu vergleichen; Lizenz, Größe und Deutsch-Unterstützung vor der Entscheidung prüfen):
+
+- **Porcupine Web (Picovoice):** eigene Wörter über die Picovoice Console, Deutsch verfügbar, braucht einen AccessKey; Bedingungen des kostenlosen Kontingents prüfen.
+- **Vosk im Browser (WASM):** Offline-Spracherkennung mit kleinem deutschem Modell, auf eine Grammatik mit „hey koch“ beschränkbar; Modell ist deutlich größer als ein reines Aktivierungswort-Modell.
+- **openWakeWord:** freie Lizenz, eigene Wörter trainierbar, Browser-Betrieb über ONNX Runtime Web; Aufwand für ein deutsches Modell prüfen.
+
+Bis zur Entscheidung startet im Prototyp eine Schaltfläche das Zuhören.
+
+**Offene Fragen**
+
+- Welches Aktivierungswort? Kurz, ungewöhnlich, nicht im normalen Gespräch
+- Sollen Bilder pro Schritt möglich sein oder nur ein Titelbild?
+- Wie viele Rezepte gibt es ungefähr? (bestimmt den Aufwand der Migration)
+
+## Umsetzungsplan
+
+Die Umsetzung läuft in vier Phasen; jede endet mit etwas, das ich beim Kochen ausprobieren kann.
+
+1. **Prototyp (Risiken klären):** leere PWA auf GitHub Pages, Drive-Anmeldung, eine Datei lesen, Aktivierungswort + „Weiter“, ein Timer mit Bildschirm aus. Ergebnis: Entscheidung, ob die Architektur trägt.
+2. **Migration:** Probelauf mit 3 Rezepten, dann alle Rezepte nach Cooklang umwandeln und in Drive ablegen.
+3. **Kochmodus (Kern):** Rezeptliste, Detailansicht, Kochmodus mit Schritten, Vorlesen, festen Sprachbefehlen und Hintergrund-Timern, lokaler Cache.
+4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, neues Rezept aus Freitext, Portionen umrechnen, Mise en place.
+
+Umgesetzt wird gemeinsam mit Claude Code; die Phasen eignen sich direkt als Arbeitspakete.
