@@ -12,7 +12,7 @@ Eine Web-App verwaltet meine Rezepte und führt mich am Android-Tablet freihänd
 - Keine laufenden Kosten: kein Server, kein Abo. Einzige Ausnahme sind Cent-Beträge für Sprachmodell-Aufrufe bei Bedarf.
 - Gerät beim Kochen: Android-Tablet. Am PC wird gepflegt und bearbeitet.
 - Ablage: Google Drive, damit Tablet und PC auf denselben Bestand zugreifen.
-- Echo Show 10 ist nicht Teil der App. Er bleibt für Musik oder eigene Alexa-Timer.
+- Echo Show 10 ist nicht Teil der App. Er bleibt für Musik oder eigene Alexa-Timer. Läuft dort Spotify, kann die App die Musik beim Sprechen leiser drehen (optional, siehe „Musik leiser beim Sprechen“).
 
 **Nicht im Umfang (vorerst)**
 
@@ -39,6 +39,7 @@ Das Tablet arbeitet aus dem lokalen Cache. Fällt das WLAN beim Kochen aus, lauf
 | Offline | Service Worker + IndexedDB | App und Rezepte liegen lokal auf dem Tablet |
 | Hosting | GitHub Pages, Deployment per GitHub Actions | kostenlos, jeder Push aktualisiert die App |
 | Drive-Zugriff | Google Identity Services + Drive API im Browser | keine Server-Komponente nötig |
+| Musik leiser (optional) | Spotify Web API, Anmeldung per Authorization Code + PKCE im Browser | Spotify spielt auf einem anderen Gerät; nur dessen Lautstärke wird geregelt, ohne Server und ohne Client-Secret |
 
 ## Datenformat
 
@@ -202,6 +203,15 @@ Die Erkennung soll tolerant sein (Synonyme, „äh“, Zahlwörter wie „fünf�
 - Android-Sprachausgabe (Web Speech API), deutsche Stimme, Tempo einstellbar
 - Mengen und Einheiten werden ausgeschrieben gesprochen („250 Gramm“, „zwei Esslöffel“)
 - Beim Weiterschalten wird der neue Schritt automatisch vorgelesen (abschaltbar)
+
+**Musik leiser beim Sprechen (optional, Spotify)**
+
+Läuft beim Kochen Musik über Spotify auf einem anderen Gerät (Echo, Spotify-Connect-Lautsprecher), dreht die App sie leiser, solange sie nach „Hey Koch“ auf den Befehl wartet, vorliest oder ein Timer klingelt, und danach wieder auf.
+
+- Einmalige Einrichtung in den Einstellungen: eigene Spotify-App im Developer Dashboard (Web API, Redirect URI = Adresse der App, eigenes Konto unter „User Management“), deren öffentliche Client-ID eintragen oder als Repository-Variable `VITE_SPOTIFY_CLIENT_ID` hinterlegen, dann „Mit Spotify verbinden“. Braucht Spotify Premium.
+- Anmeldung per Authorization Code + PKCE, Berechtigungen nur `user-read-playback-state` und `user-modify-playback-state`. Die Tokens liegen nur im lokalen Speicher des Geräts; das Zugriffstoken wird mit dem Erneuerungstoken automatisch erneuert. Kommt die Anmeldung auf Android im Browser statt in der App zurück, übernimmt die App sie trotzdem (gleicher Speicher).
+- Leiser heißt: ein einstellbarer Anteil der aktuellen Lautstärke (Standard 25 %). Vor dem Vorlesen wartet die App höchstens 0,8 Sekunden auf das Leiserdrehen. Wieder lauter wird es erst nach 1,5 Sekunden Ruhe, damit es zwischen zwei Ansagen nicht pumpt, und nur, wenn die Lautstärke inzwischen nicht von Hand geändert wurde.
+- Ohne Netz, ohne Spotify-Verbindung oder wenn nichts läuft, ändert sich nichts; Kochen hängt nie davon ab. Die Logik (Leiserdrehen, Zurückdrehen, Anmeldung) ist ohne Browser getestet.
 
 ## Rezept-Import per KI (statt einmaliger Migration)
 

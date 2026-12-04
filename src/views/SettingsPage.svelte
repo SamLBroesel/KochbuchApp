@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { music } from '../app/music.svelte';
   import { routeHref } from '../app/routes';
   import { settings } from '../app/settings.svelte';
   import { DEFAULT_MODEL, SUGGESTED_MODELS } from '../lib/import/models';
 
-  /** Settings: Claude API key and model for the recipe import. The key stays on this device. */
+  /**
+   * Settings: Claude API key and model for the recipe import (the key stays on this device),
+   * and the Spotify connection that turns music down while the app speaks.
+   */
 
   let keyInput = $state('');
   let showKey = $state(false);
@@ -23,6 +27,24 @@
     keyInput = settings.apiKey;
     modelInput = settings.model;
     saved = 'Gespeichert.';
+  }
+
+  let clientIdInput = $state(music.clientId);
+  let musicBusy = $state(false);
+
+  async function connectSpotify(): Promise<void> {
+    music.setClientId(clientIdInput);
+    musicBusy = true;
+    try {
+      await music.connect();
+    } catch (error) {
+      music.error = error instanceof Error ? error.message : String(error);
+      musicBusy = false;
+    }
+  }
+
+  function disconnectSpotify(): void {
+    if (confirm('Verbindung zu Spotify trennen?')) music.disconnect();
   }
 
   async function removeKey(): Promise<void> {
@@ -82,6 +104,49 @@
 </section>
 
 <section>
+  <h2>Musik leiser beim Sprechen (Spotify)</h2>
+  <p class="muted">
+    Läuft Musik über Spotify (zum Beispiel auf dem Echo), dreht die App sie leiser, sobald du „Hey Koch“
+    sagst, sie etwas vorliest oder ein Timer klingelt, und danach wieder auf. Braucht Spotify Premium und
+    Internet.
+  </p>
+
+  {#if music.connected}
+    <p>
+      Mit Spotify verbunden.
+      {#if music.lowered}<span class="muted">Musik ist gerade leiser.</span>{/if}
+    </p>
+    <label for="duck-level">Lautstärke beim Sprechen: {music.level} % der normalen Lautstärke</label>
+    <input
+      id="duck-level"
+      type="range"
+      min="5"
+      max="90"
+      step="5"
+      value={music.level}
+      oninput={(event) => music.setLevel(Number(event.currentTarget.value))}
+    />
+    <div class="row">
+      <button onclick={() => music.test()}>Ausprobieren (3 Sekunden leiser)</button>
+      <button onclick={disconnectSpotify}>Verbindung trennen</button>
+    </div>
+  {:else}
+    <label for="spotify-client">Client-ID der Spotify-App</label>
+    <input id="spotify-client" bind:value={clientIdInput} spellcheck="false" autocomplete="off" />
+    <p class="muted small">
+      Anlegen unter developer.spotify.com/dashboard („Create app“, „Web API“ ankreuzen). Als Redirect URI
+      genau diese Adresse eintragen: <code>{music.redirectUri}</code>
+    </p>
+    <div class="row">
+      <button class="primary" onclick={connectSpotify} disabled={musicBusy || !clientIdInput.trim()}>
+        Mit Spotify verbinden
+      </button>
+    </div>
+  {/if}
+  {#if music.error}<p class="error">{music.error}</p>{/if}
+</section>
+
+<section>
   <h2>Sonstiges</h2>
   <p><a href={routeHref({ name: 'prototype' })}>Prototyp-Testseiten (Phase 1)</a></p>
 </section>
@@ -116,8 +181,15 @@
     flex: 1 1 18rem;
   }
 
-  #model {
+  #model,
+  #spotify-client,
+  #duck-level {
+    accent-color: var(--accent);
     width: 100%;
+  }
+
+  code {
+    word-break: break-all;
   }
 
   .small {

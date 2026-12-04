@@ -22,6 +22,7 @@ Das vollständige Konzept steht in `docs/konzept.md`. Bei Unklarheiten zuerst do
 | Spracheingabe  | Aktivierungswort „Hey Koch“ und feste Befehle lokal mit Vosk (`vosk-browser`, deutsches Modell); Web Speech API (`de-DE`) nur im Prototyp, für freie Nachfragen offen (Phase 4) |
 | Sprachausgabe  | Web Speech API `speechSynthesis`, deutsche Stimme                                              |
 | Nachfragen     | Claude API, direkter Aufruf aus dem Browser                                                    |
+| Musik leiser   | optional: Spotify Web API (PKCE im Browser), regelt nur die Lautstärke des Spotify-Geräts       |
 | Hosting        | GitHub Pages, Deployment per GitHub Action bei Push auf `main`                                 |
 
 Neue Abhängigkeiten nur mit gutem Grund hinzufügen. Die App soll klein bleiben und auf dem Tablet schnell starten.

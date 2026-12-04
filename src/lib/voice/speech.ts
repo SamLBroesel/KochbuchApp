@@ -19,6 +19,18 @@ interface SpeechRecognitionLike extends EventTarget {
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
 const LANGUAGE = 'de-DE';
+/** Speech never waits longer than this for the hook below, so a slow network can't hold up cooking. */
+const MAX_WAIT_BEFORE_SPEAKING_MS = 800;
+
+/**
+ * Runs before each utterance; may return a promise to wait for (e.g. music being turned down).
+ * Returning undefined speaks immediately.
+ */
+let beforeSpeaking: (() => Promise<void> | undefined) | null = null;
+
+export function setBeforeSpeaking(hook: (() => Promise<void> | undefined) | null): void {
+  beforeSpeaking = hook;
+}
 
 function recognitionConstructor(): SpeechRecognitionConstructor | undefined {
   const scope = window as unknown as {
@@ -45,12 +57,29 @@ export function germanVoice(): SpeechSynthesisVoice | undefined {
 
 export class SpeechController {
   private recognition: SpeechRecognitionLike | null = null;
+  /** Counts speak/stop calls, so a text still waiting for the hook is dropped if something newer came. */
+  private generation = 0;
   rate = 1;
 
   /** Speaks the text. Aborts any running recognition first. */
   speak(text: string): Promise<void> {
     this.stopListening();
     speechSynthesis.cancel();
+    const generation = ++this.generation;
+    let waiting: Promise<void> | undefined;
+    try {
+      waiting = beforeSpeaking?.();
+    } catch (error) {
+      console.warn('Before-speaking hook failed', error);
+    }
+    if (!waiting) return this.utter(text);
+    const timeout = new Promise<void>((resolve) => setTimeout(resolve, MAX_WAIT_BEFORE_SPEAKING_MS));
+    return Promise.race([waiting.catch(() => undefined), timeout]).then(() =>
+      generation === this.generation ? this.utter(text) : undefined,
+    );
+  }
+
+  private utter(text: string): Promise<void> {
     return new Promise((resolve) => {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = LANGUAGE;
@@ -67,6 +96,7 @@ export class SpeechController {
   }
 
   stopSpeaking(): void {
+    this.generation++;
     speechSynthesis.cancel();
   }
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { library } from './app/library.svelte';
+  import { music } from './app/music.svelte';
   import { router } from './app/router.svelte';
   import { routeHref } from './app/routes';
   import { settings } from './app/settings.svelte';
@@ -30,6 +31,7 @@
     void library.load().then(() => library.syncInBackground());
     void settings.load();
     void timers.init();
+    void music.init();
     // Load the Google sign-in script early, so the popup opens directly within the click on "abgleichen".
     if (online && isDriveConfigured()) {
       loadGoogleIdentity().catch((error: unknown) => console.warn('Google sign-in script not loaded', error));
