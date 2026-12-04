@@ -35,9 +35,11 @@ const SPEECH_START_BRIDGE_MS = 1500;
 const TEST_DURATION_MS = 3000;
 
 class Music {
+  // Both read right away, not in init(): the settings page may be built before App's onMount runs.
   /** Volume while lowered, in percent of the normal volume. */
-  level = $state(DEFAULT_DUCK_LEVEL);
-  clientId = $state('');
+  level = $state(storedLevel());
+  /** Entered in the settings, else the repository variable baked in at build time. */
+  clientId = $state(localStorage.getItem(CLIENT_ID_KEY) || (import.meta.env.VITE_SPOTIFY_CLIENT_ID ?? ''));
   connected = $state(false);
   lowered = $state(false);
   error = $state('');
@@ -54,9 +56,6 @@ class Music {
 
   /** Loads settings and tokens, finishes a sign-in coming back from Spotify, starts watching. */
   async init(): Promise<void> {
-    this.clientId = localStorage.getItem(CLIENT_ID_KEY) ?? import.meta.env.VITE_SPOTIFY_CLIENT_ID ?? '';
-    const level = Number(localStorage.getItem(LEVEL_KEY));
-    if (level > 0 && level < 100) this.level = level;
     await this.completeSignIn();
     this.loadTokens();
     setBeforeSpeaking(() => this.prepareForSpeech());
@@ -193,6 +192,11 @@ class Music {
     // Offline is expected now and then; the music simply stays as it is.
     if (navigator.onLine) console.warn('Spotify volume control failed', error);
   }
+}
+
+function storedLevel(): number {
+  const level = Number(localStorage.getItem(LEVEL_KEY));
+  return level > 0 && level < 100 ? level : DEFAULT_DUCK_LEVEL;
 }
 
 interface PendingSignIn {
