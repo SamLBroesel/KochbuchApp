@@ -1,10 +1,11 @@
 import type { RecipeSource, RemoteRecipeFile } from '../recipes/sync';
-import { DriveClient, SCOPE_READ_ALL } from './driveClient';
-import { parseStoredToken, serializeToken } from './storedToken';
+import { DriveClient, type DriveFile } from './driveClient';
+import { parseStoredToken, SCOPE_FULL, serializeToken } from './storedToken';
 
 /**
- * One Drive client for the whole app. Read-all scope, because the narrower drive.file scope cannot see
- * recipes created on the PC (prototype result, see docs/konzept.md).
+ * One Drive client for the whole app. Full Drive scope: the narrower drive.file scope cannot see recipes
+ * created on the PC (prototype result, see docs/konzept.md), and saving imported recipes needs write access.
+ * Read-only tokens from before keep working for syncing until they expire.
  */
 
 const ROOT_FOLDER = 'Kochbuch';
@@ -49,23 +50,40 @@ function writeStorage(value: string | null): void {
   }
 }
 
-/** Signs in if the token is missing or expired. Must run inside a user gesture (opens a popup). */
-export async function ensureSignedIn(): Promise<DriveClient> {
+/**
+ * Signs in if the token is missing, expired or (for writing) read-only.
+ * Must run inside a user gesture (opens a popup).
+ */
+export async function ensureSignedIn(options: { write?: boolean } = {}): Promise<DriveClient> {
   const drive = driveClient();
-  if (!drive.isSignedIn) await drive.signIn(SCOPE_READ_ALL);
+  if (!drive.isSignedIn || (options.write && !drive.canWrite)) await drive.signIn(SCOPE_FULL);
   return drive;
+}
+
+async function findRecipeFolder(drive: DriveClient): Promise<DriveFile> {
+  const root = await drive.findFolder(ROOT_FOLDER);
+  const recipes = root ? await drive.findFolder(RECIPE_FOLDER, root.id) : null;
+  if (!recipes) {
+    throw new Error(`Ordner „${ROOT_FOLDER}/${RECIPE_FOLDER}“ in Google Drive nicht gefunden.`);
+  }
+  return recipes;
+}
+
+/** Saves a new recipe file into Kochbuch/rezepte. Never overwrites: an existing name is an error. */
+export async function saveNewRecipeFile(fileName: string, text: string): Promise<DriveFile> {
+  const drive = await ensureSignedIn({ write: true });
+  const folder = await findRecipeFolder(drive);
+  if (await drive.findFile(fileName, folder.id)) {
+    throw new Error(`In Drive gibt es schon „${fileName}“. Bitte einen anderen Dateinamen wählen.`);
+  }
+  return drive.createTextFile(folder.id, fileName, text);
 }
 
 export class DriveRecipeSource implements RecipeSource {
   constructor(private readonly drive: DriveClient) {}
 
   async listRecipeFiles(): Promise<RemoteRecipeFile[]> {
-    const root = await this.drive.findFolder(ROOT_FOLDER);
-    const recipes = root ? await this.drive.findFolder(RECIPE_FOLDER, root.id) : null;
-    if (!recipes) {
-      throw new Error(`Ordner „${ROOT_FOLDER}/${RECIPE_FOLDER}“ in Google Drive nicht gefunden.`);
-    }
-    return this.drive.listFiles(recipes.id);
+    return this.drive.listFiles((await findRecipeFolder(this.drive)).id);
   }
 
   readText(id: string): Promise<string> {

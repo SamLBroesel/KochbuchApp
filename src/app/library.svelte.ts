@@ -1,6 +1,6 @@
 import { canSyncSilently, DriveRecipeSource, ensureSignedIn } from '../lib/drive/driveSession';
 import { buildCatalog, type CatalogEntry } from '../lib/recipes/catalog';
-import { IndexedDbRecipeStore } from '../lib/recipes/recipeStore';
+import { IndexedDbRecipeStore, type StoredRecipeFile } from '../lib/recipes/recipeStore';
 import { syncRecipes, type SyncReport } from '../lib/recipes/sync';
 import { getValue, openDatabase, putValue, STORES } from '../lib/storage/db';
 
@@ -68,6 +68,13 @@ class Library {
     } finally {
       this.syncing = false;
     }
+  }
+
+  /** Adds a recipe just saved to Drive, so it is there right away without a sync. */
+  async addSaved(file: StoredRecipeFile): Promise<void> {
+    if (!this.store) return;
+    await this.store.save(file);
+    this.entries = buildCatalog(await this.store.loadAll());
   }
 
   find(id: string): CatalogEntry | undefined {

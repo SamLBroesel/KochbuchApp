@@ -1,5 +1,5 @@
-import { filesInFolderQuery, folderQuery } from './driveQuery';
-import type { StoredToken } from './storedToken';
+import { fileByNameQuery, filesInFolderQuery, folderQuery, multipartUploadBody } from './driveQuery';
+import { grantsWriteAccess, type StoredToken } from './storedToken';
 
 /**
  * Google Drive access straight from the browser: Google Identity Services issues a short-lived access token,
@@ -13,6 +13,8 @@ export const SCOPE_READ_ALL = 'https://www.googleapis.com/auth/drive.readonly';
 
 const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
+const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
+const FILE_FIELDS = 'id,name,modifiedTime';
 
 export interface DriveFile {
   id: string;
@@ -23,6 +25,8 @@ export interface DriveFile {
 interface TokenResponse {
   access_token?: string;
   expires_in?: number;
+  /** Granted scopes, space-separated. */
+  scope?: string;
   error?: string;
   error_description?: string;
 }
@@ -69,6 +73,7 @@ export function loadGoogleIdentity(): Promise<GoogleIdentity> {
 export class DriveClient {
   private accessToken: string | null = null;
   private expiresAt = 0;
+  private grantedScope = '';
   /** Called when a token is issued or turns out to be invalid (null), so it can be stored. */
   onTokenChange: ((token: StoredToken | null) => void) | null = null;
 
@@ -80,10 +85,16 @@ export class DriveClient {
   restoreToken(token: StoredToken): void {
     this.accessToken = token.accessToken;
     this.expiresAt = token.expiresAt;
+    this.grantedScope = token.scope;
   }
 
   get isSignedIn(): boolean {
     return this.accessToken !== null && Date.now() < this.expiresAt;
+  }
+
+  /** Signed in with a scope that allows creating files. */
+  get canWrite(): boolean {
+    return this.isSignedIn && grantsWriteAccess(this.grantedScope);
   }
 
   /** Opens the Google consent popup if needed. Must be called from a user gesture. */
@@ -105,7 +116,12 @@ export class DriveClient {
     }
     this.accessToken = response.access_token;
     this.expiresAt = Date.now() + (response.expires_in ?? 3600) * 1000;
-    this.onTokenChange?.({ accessToken: this.accessToken, expiresAt: this.expiresAt });
+    this.grantedScope = response.scope ?? scope;
+    this.onTokenChange?.({
+      accessToken: this.accessToken,
+      expiresAt: this.expiresAt,
+      scope: this.grantedScope,
+    });
   }
 
   async findFolder(name: string, parentId?: string): Promise<DriveFile | null> {
@@ -117,6 +133,30 @@ export class DriveClient {
     return this.search(filesInFolderQuery(folderId));
   }
 
+  async findFile(name: string, folderId: string): Promise<DriveFile | null> {
+    const files = await this.search(fileByNameQuery(name, folderId));
+    return files[0] ?? null;
+  }
+
+  /** Creates a text file in the folder (multipart upload: name and content in one request). */
+  async createTextFile(folderId: string, name: string, content: string): Promise<DriveFile> {
+    const boundary = `kochbuch-${crypto.randomUUID()}`;
+    const response = await this.request(
+      `${DRIVE_UPLOAD_API}/files?uploadType=multipart&fields=${FILE_FIELDS}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+        body: multipartUploadBody(
+          { name, parents: [folderId], mimeType: 'text/plain' },
+          content,
+          'text/plain; charset=UTF-8',
+          boundary,
+        ),
+      },
+    );
+    return (await response.json()) as DriveFile;
+  }
+
   async readText(fileId: string): Promise<string> {
     const response = await this.request(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media`);
     return response.text();
@@ -125,7 +165,7 @@ export class DriveClient {
   private async search(query: string): Promise<DriveFile[]> {
     const params = new URLSearchParams({
       q: query,
-      fields: 'files(id,name,modifiedTime)',
+      fields: `files(${FILE_FIELDS})`,
       orderBy: 'name',
       pageSize: '1000',
       spaces: 'drive',
@@ -135,15 +175,23 @@ export class DriveClient {
     return body.files ?? [];
   }
 
-  private async request(url: string): Promise<Response> {
+  private async request(url: string, init: RequestInit = {}): Promise<Response> {
     if (!this.isSignedIn) throw new Error('Nicht bei Google angemeldet.');
-    const response = await fetch(url, { headers: { Authorization: `Bearer ${this.accessToken}` } });
+    const headers = new Headers(init.headers);
+    headers.set('Authorization', `Bearer ${this.accessToken}`);
+    const response = await fetch(url, { ...init, headers });
     if (response.status === 401) {
       // Revoked or expired early: forget it, the next sync signs in again.
       this.accessToken = null;
       this.expiresAt = 0;
+      this.grantedScope = '';
       this.onTokenChange?.(null);
       throw new Error('Die Google-Anmeldung ist abgelaufen. Bitte neu abgleichen.');
+    }
+    if (response.status === 403 && init.method === 'POST') {
+      throw new Error(
+        'Google Drive erlaubt das Speichern nicht. Bitte die Anmeldung mit Schreibzugriff bestätigen.',
+      );
     }
     if (!response.ok) {
       throw new Error(`Drive-Anfrage fehlgeschlagen (HTTP ${response.status}).`);

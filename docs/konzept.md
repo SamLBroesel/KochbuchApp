@@ -28,7 +28,7 @@ Die App ist eine PWA ohne eigenen Server: GitHub Pages liefert sie aus, Google D
 
 Das Tablet arbeitet aus dem lokalen Cache. Fällt das WLAN beim Kochen aus, laufen Kochmodus, Timer und feste Sprachbefehle weiter; nur Nachfragen und Synchronisation pausieren.
 
-**Abgleich mit Drive:** Ein neues Google-Zugriffstoken gibt es nur über das Anmelde-Popup, und Browser blockieren Popups ohne Antippen. Deshalb gleicht die App still im Hintergrund ab (beim Start, wenn das Netz zurückkommt, beim Zurückkehren in die App; höchstens alle 10 Minuten), solange das Token der letzten Anmeldung noch gilt (eine Stunde). Das Token liegt dafür mit Ablaufzeit im lokalen Speicher des Geräts; es erlaubt nur Lesen und verfällt von selbst. Fehler beim stillen Abgleich bleiben unsichtbar, der Cache gilt weiter. Ist der letzte Abgleich älter als einen Tag, hebt die Rezeptliste das hervor; ein Tipp auf „Mit Drive abgleichen“ genügt (bei bestehender Zustimmung schließt sich das Popup sofort).
+**Abgleich mit Drive:** Ein neues Google-Zugriffstoken gibt es nur über das Anmelde-Popup, und Browser blockieren Popups ohne Antippen. Deshalb gleicht die App still im Hintergrund ab (beim Start, wenn das Netz zurückkommt, beim Zurückkehren in die App; höchstens alle 10 Minuten), solange das Token der letzten Anmeldung noch gilt (eine Stunde). Das Token liegt dafür mit Ablaufzeit und erteilten Berechtigungen im lokalen Speicher des Geräts und verfällt von selbst. Die App fragt vollen Drive-Zugriff an (`drive`), weil sie importierte Rezepte in den vorhandenen Ordner `Kochbuch/rezepte/` schreibt; ein älteres Nur-Lese-Token reicht weiter zum Abgleichen, beim ersten Speichern fragt die App dann neu. Fehler beim stillen Abgleich bleiben unsichtbar, der Cache gilt weiter. Ist der letzte Abgleich älter als einen Tag, hebt die Rezeptliste das hervor; ein Tipp auf „Mit Drive abgleichen“ genügt (bei bestehender Zustimmung schließt sich das Popup sofort).
 
 **Technikentscheidung**
 
@@ -134,7 +134,7 @@ Die App hat zwei Modi: Übersicht zum Finden und Pflegen, Kochmodus zum freihän
 - Liste aller Rezepte mit Suche (Titel, Zutat) und Filter nach Tags
 - Detailansicht: Bild, Zutatenliste, Schritte, Portionen umrechnen
 - Bearbeiten im Formular mit Live-Vorschau; im Hintergrund wird die `.cook`-Datei geschrieben
-- Neues Rezept aus Freitext: Text einfügen, das Sprachmodell wandelt ihn in Cooklang um, ich prüfe und speichere
+- Neues Rezept aus Freitext (Seite „+ Rezept“): Text einfügen, Claude wandelt ihn in Cooklang um, ich prüfe und speichere (siehe „Rezept-Import per KI“)
 
 ### Kochmodus
 
@@ -203,19 +203,19 @@ Die Erkennung soll tolerant sein (Synonyme, „äh“, Zahlwörter wie „fünf�
 - Mengen und Einheiten werden ausgeschrieben gesprochen („250 Gramm“, „zwei Esslöffel“)
 - Beim Weiterschalten wird der neue Schritt automatisch vorgelesen (abschaltbar)
 
-## Migration der Bestandsrezepte
+## Rezept-Import per KI (statt einmaliger Migration)
 
-Die vorhandenen Rezepte werden einmalig im Chat mit Claude in Cooklang umgewandelt; die App selbst braucht dafür keinen Import.
+*Entscheidung 04.12.2026:* Eine einmalige Migration im Chat entfällt. Ich beherrsche das `.cook`-Format nicht selbst und will auch später neue Rezepte anlegen. Deshalb gibt es den Import in der App, und die Bestandsrezepte laufen alle durch ihn. Sie sind zugleich die Testfälle, an denen der Import gehärtet wird.
 
-1. **Google Notizen exportieren:** über [Google Takeout](https://takeout.google.com) nur „Notizen“ auswählen. Ergebnis: eine Datei pro Notiz (HTML und JSON).
-2. **Word-Dateien sammeln:** alle Rezept-`.docx` in einen Ordner.
-3. **Probelauf mit 3 Rezepten:** hochladen, Umwandlung prüfen, Regeln festlegen (Einheiten, Tags, Umgang mit „etwas Salz“ oder „bis es goldbraun ist“).
-4. **Gesamtlauf:** alle Dateien umwandeln, als `.cook` zurückbekommen und in `Kochbuch/rezepte/` in Drive legen.
-5. **Nacharbeit:** beim ersten Kochen eines Rezepts Fehler direkt in der App korrigieren.
+1. **Einfügen:** Rezepttext so, wie er vorliegt (Word, Google Notizen, Website).
+2. **Umwandeln:** Claude bekommt die Formatregeln (wie unter „Datenformat“) und das Rindergulasch als Beispiel, liefert nur die Datei zurück. Unklares hält Claude als Kommentarzeile `-- Unklar: …` fest; die App zeigt diese Hinweise an.
+3. **Selbstprüfung:** Der Parser der App liest das Ergebnis. Meldet er Fehler (oder ist keine Zutat markiert), bekommt Claude die Meldungen einmal zurück und korrigiert.
+4. **Vorschau und Korrektur:** links der `.cook`-Text zum Bearbeiten, rechts die Vorschau wie in der Detailansicht; jede Änderung wird sofort neu geprüft.
+5. **Speichern:** als neue Datei in `Kochbuch/rezepte/` (Name aus dem Titel, änderbar; vorhandene Dateien werden nie überschrieben) und sofort im lokalen Cache.
 
-Fotos aus den Word-Dateien werden mit extrahiert und unter `bilder/` abgelegt.
+Technik: Claude API direkt aus dem Browser mit dem offiziellen SDK (nur auf der Import-Seite nachgeladen), Modell einstellbar (voreingestellt Claude Opus 5.5, mittlerer Denkaufwand), API-Schlüssel nur lokal in IndexedDB. Ein Rezept kostet geschätzt wenige Cent. Bilder kommen später höchstens als ein Titelbild pro Rezept, nicht pro Schritt.
 
-Später neue Rezepte kommen über die Funktion „Neues Rezept aus Freitext“ in der App (siehe Funktionen).
+Härten: Was beim Import der Bestandsrezepte schiefgeht, wird entweder eine Regel im System-Prompt (`src/lib/import/cookPrompt.ts`) oder eine zusätzliche Prüfung in `reviewCookText`, jeweils mit Test.
 
 ## Risiken und offene Punkte
 
@@ -237,7 +237,7 @@ Fünf technische Risiken werden vor der eigentlichen Umsetzung in einem kleinen 
 | --- | --- | --- |
 | PWA über GitHub Pages, Start offline | läuft, lässt sich auf dem Tablet installieren | trägt |
 | Google-Anmeldung im Testmodus (eine Woche) | Anmeldung auf PC und Tablet erfolgreich, Rezepte sichtbar (nach Eintrag als Testnutzer); Langzeitbeobachtung offen | |
-| `drive.file` sieht am PC angelegte Dateien | nein: Rezept am PC angelegt, nur mit `drive.readonly` sichtbar (PC, 03.12.2026) | `drive.readonly`; für das Bearbeiten in Phase 4 wird Schreibzugriff (`drive`) nötig |
+| `drive.file` sieht am PC angelegte Dateien | nein: Rezept am PC angelegt, nur mit `drive.readonly` sichtbar (PC, 03.12.2026) | `drive.readonly`; seit dem Rezept-Import (04.12.2026) voller Zugriff `drive` |
 | „Weiter“ per Web Speech API, auch mit Dunstabzug | „Weiter“ und Vorlesen funktionieren; Dauerbetrieb (Zuhören nach jeder Antwort neu starten) unbefriedigend | kein Dauerzuhören über Web Speech; Auslösen per Aktivierungswort oder Antippen |
 | Aktivierungswort „Hey Koch“ | am Tablet gut erkannt, reagiert mit kurzer Verzögerung; Laden des Modells ca. 15 s | Vosk (siehe unten) |
 | Timer 30 Min. bei Bildschirm aus (Verspätung der Meldung) | Timer läuft bei Bildschirm aus weiter, Bildschirm-an-Sperre funktioniert. Erster Test: Meldung kam „etwas später“, Signalton zu unauffällig. Nach Umbau (lautere Tonfolge) gut hörbar, auch bei Bildschirm aus | trägt; Ablauf des Alarms siehe Abschnitt Timer |
@@ -274,16 +274,15 @@ Ergebnis am Tablet: „Hey Koch“ wird gut erkannt, mit einer kurzen Bedenkseku
 **Offene Fragen**
 
 - ~~Welches Aktivierungswort?~~ Entschieden: „Hey Koch“
-- Sollen Bilder pro Schritt möglich sein oder nur ein Titelbild?
-- Wie viele Rezepte gibt es ungefähr? (bestimmt den Aufwand der Migration)
+- ~~Sollen Bilder pro Schritt möglich sein oder nur ein Titelbild?~~ Entschieden: höchstens ein Titelbild pro Rezept, später
 
 ## Umsetzungsplan
 
 Die Umsetzung läuft in vier Phasen; jede endet mit etwas, das ich beim Kochen ausprobieren kann.
 
 1. **Prototyp (Risiken klären):** leere PWA auf GitHub Pages, Drive-Anmeldung, eine Datei lesen, Aktivierungswort + „Weiter“, ein Timer mit Bildschirm aus. Ergebnis: Entscheidung, ob die Architektur trägt.
-2. **Migration:** Probelauf mit 3 Rezepten, dann alle Rezepte nach Cooklang umwandeln und in Drive ablegen. *Zurückgestellt (03.12.2026) bis nach Phase 3:* Der genaue Aufbau der `.cook`-Dateien soll offen bleiben, bis sich bei der Umsetzung des Kochmodus die Anforderungen zeigen. Bis dahin dient das Rindergulasch als Testrezept.
+2. **Rezept-Import per KI:** ersetzt die einmalige Migration (Entscheidung 04.12.2026, siehe „Rezept-Import per KI“). Erst zurückgestellt, bis sich das `.cook`-Format im Kochmodus gefestigt hatte; die Bestandsrezepte laufen durch den Import und härten ihn.
 3. **Kochmodus (Kern):** Rezeptliste, Detailansicht, Kochmodus mit Schritten, Vorlesen, festen Sprachbefehlen und Hintergrund-Timern, lokaler Cache.
-4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, neues Rezept aus Freitext, Portionen umrechnen, Mise en place.
+4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, Portionen umrechnen, Mise en place, Titelbild pro Rezept.
 
 Umgesetzt wird gemeinsam mit Claude Code; die Phasen eignen sich direkt als Arbeitspakete.

@@ -12,6 +12,34 @@ export function folderQuery(name: string, parentId?: string): string {
   return parts.join(' and ');
 }
 
+export function fileByNameQuery(name: string, folderId: string): string {
+  return `name = ${quote(name)} and ${quote(folderId)} in parents and trashed = false`;
+}
+
+/**
+ * Body of a multipart upload (metadata + content in one request), see
+ * https://developers.google.com/drive/api/guides/manage-uploads#multipart
+ */
+export function multipartUploadBody(
+  metadata: Record<string, unknown>,
+  content: string,
+  contentType: string,
+  boundary: string,
+): string {
+  return [
+    `--${boundary}`,
+    'Content-Type: application/json; charset=UTF-8',
+    '',
+    JSON.stringify(metadata),
+    `--${boundary}`,
+    `Content-Type: ${contentType}`,
+    '',
+    content,
+    `--${boundary}--`,
+    '',
+  ].join('\r\n');
+}
+
 export function filesInFolderQuery(folderId: string): string {
   return `${quote(folderId)} in parents and mimeType != ${quote(FOLDER_MIME_TYPE)} and trashed = false`;
 }

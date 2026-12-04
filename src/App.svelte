@@ -10,8 +10,10 @@
   import { isDriveConfigured } from './lib/drive/driveSession';
   import PrototypePage from './prototype/PrototypePage.svelte';
   import CookingMode from './views/CookingMode.svelte';
+  import ImportPage from './views/ImportPage.svelte';
   import RecipeDetail from './views/RecipeDetail.svelte';
   import RecipeList from './views/RecipeList.svelte';
+  import SettingsPage from './views/SettingsPage.svelte';
   import TimerBar from './views/TimerBar.svelte';
 
   let online = $state(navigator.onLine);
@@ -53,13 +55,20 @@
   <header class="app-bar">
     <a class="brand" href={routeHref({ name: 'list' })}>Kochbuch</a>
     {#if !online}<span class="offline">offline</span>{/if}
-    <a class="nav" href={routeHref({ name: 'prototype' })}>Prototyp</a>
+    <nav>
+      <a href={routeHref({ name: 'import' })}>+ Rezept</a>
+      <a href={routeHref({ name: 'settings' })} aria-label="Einstellungen" title="Einstellungen">⚙</a>
+    </nav>
   </header>
   <TimerBar />
 
-  <main>
+  <main class:wide={router.current.name === 'import'}>
     {#if router.current.name === 'recipe'}
       <RecipeDetail id={router.current.id} />
+    {:else if router.current.name === 'import'}
+      <ImportPage {online} />
+    {:else if router.current.name === 'settings'}
+      <SettingsPage />
     {:else if router.current.name === 'prototype'}
       <PrototypePage />
     {:else}
@@ -89,12 +98,23 @@
     align-items: center;
   }
 
-  .nav {
+  nav {
     margin-left: auto;
-    color: var(--muted);
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  nav a {
     min-height: 48px;
+    min-width: 48px;
+    padding: 0 0.75rem;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    border: 2px solid #444;
+    border-radius: 12px;
+    color: var(--text);
+    text-decoration: none;
   }
 
   .offline {
@@ -109,6 +129,10 @@
     max-width: 960px;
     margin: 0 auto;
     padding: 1rem;
+  }
+
+  main.wide {
+    max-width: 1500px;
   }
 
   footer {

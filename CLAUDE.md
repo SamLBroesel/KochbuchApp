@@ -65,7 +65,7 @@ Weitere Regeln: Dezimalzahlen in der Datei mit Punkt (`2.5`), in der Anzeige und
 
 - **Timer:** Endzeitpunkt speichern, nicht herunterzählen. Restzeit immer aus `Endzeit − jetzt` berechnen, damit Timer auch überleben, wenn Android die Seite drosselt oder der Bildschirm ausgeht. Laufende Timer in IndexedDB sichern und nach einem Neuladen wiederherstellen. Mehrere Timer parallel, jeder mit Namen und Verweis auf seinen Schritt. Timer blockieren nie das Weiterschalten.
 - **Sprache:** Während die App spricht, ist die Spracherkennung pausiert, damit sie sich nicht selbst hört. Feste Befehle werden lokal erkannt (tolerant gegenüber Synonymen, Füllwörtern, Zahlwörtern). Nur was kein Befehl ist, geht an die Claude API.
-- **Claude API:** Den API-Key gibt der Nutzer in den Einstellungen ein. Er wird nur lokal (IndexedDB/localStorage) gespeichert. Nie im Code, in Tests, in Drive oder in Logs. Modellname in den Einstellungen konfigurierbar. Kontext pro Anfrage: aktuelles Rezept + aktueller Schritt. Antworten kurz (1–3 Sätze), zum Vorlesen formuliert. Ohne Netz oder Key: freundliche Ansage, alles andere läuft weiter.
+- **Claude API:** Den API-Key gibt der Nutzer in den Einstellungen ein. Er wird nur lokal (IndexedDB/localStorage) gespeichert. Nie im Code, in Tests, in Drive oder in Logs. Modellname in den Einstellungen konfigurierbar. Aufruf mit dem offiziellen SDK (`@anthropic-ai/sdk`), nur bei Bedarf nachgeladen. Rezept-Import: Formatregeln und Referenzrezept als System-Prompt, Ergebnis immer durch den Parser prüfen. Nachfragen beim Kochen (Phase 4): Kontext pro Anfrage: aktuelles Rezept + aktueller Schritt. Antworten kurz (1–3 Sätze), zum Vorlesen formuliert. Ohne Netz oder Key: freundliche Ansage, alles andere läuft weiter.
 - **Bildschirm:** Im Kochmodus Wake Lock API nutzen, beim Verlassen freigeben.
 - **Drive:** Drive ist die Quelle der Wahrheit, IndexedDB der Cache. Beim Start im Hintergrund synchronisieren, Kochen nie davon abhängig machen. Keine Client-Secrets einchecken; die OAuth-Client-ID ist öffentlich und darf in die Konfiguration.
 - **Kochmodus-UI:** Lesbar aus ca. 1,5 m Abstand, große Schrift, hoher Kontrast, große Tippflächen. Wischen als Ersatz für Sprachbefehle.
@@ -80,10 +80,10 @@ Sprachfunktionen lassen sich nicht sinnvoll automatisiert testen. Logik dahinter
 
 1. **Prototyp – Risiken klären** (abgeschlossen 03.12.2026: Architektur trägt)
    Leere PWA auf GitHub Pages, Drive-Anmeldung, eine Datei lesen, Aktivierungswort + „Weiter“, ein Timer bei ausgeschaltetem Bildschirm. Ergebnis: Entscheidung, ob die Architektur trägt. Ergebnisse in `docs/konzept.md` unter „Risiken und offene Punkte“ festhalten.
-2. **Migration** (zurückgestellt bis nach Phase 3: das `.cook`-Format soll sich erst bei der Umsetzung des Kochmodus festigen)
-   Bestandsrezepte (Word, Google-Notizen-Export) nach den Konventionen oben in `.cook` umwandeln.
+2. **Rezept-Import per KI (statt einmaliger Migration)** (in Arbeit seit 04.12.2026)
+   In der App ein Rezept als Freitext einfügen, Claude wandelt es in `.cook` um, die App prüft das Ergebnis mit dem eigenen Parser, ich korrigiere in der Vorschau und speichere in Drive. Die Bestandsrezepte (Word, Google Notizen) laufen alle durch diesen Import; an ihnen wird er gehärtet.
 3. **Kochmodus (Kern)** ← aktuell
    Rezeptliste, Detailansicht, Kochmodus, Vorlesen, feste Sprachbefehle, Hintergrund-Timer, lokaler Cache.
-4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, neues Rezept aus Freitext, Portionen umrechnen, Mise en place.
+4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, Portionen umrechnen, Mise en place, Titelbild pro Rezept.
 
 Beim Abschluss einer Phase den Pfeil „← aktuell“ weiterschieben.
