@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type IconName = 'play' | 'pause' | 'stop' | 'cancel';
+  export type IconName = 'play' | 'pause' | 'stop' | 'cancel' | 'edit';
 </script>
 
 <script lang="ts">
@@ -18,6 +18,15 @@
     <rect x="14" y="4.5" width="4.5" height="15" rx="1" fill="currentColor" />
   {:else if name === 'stop'}
     <rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor" />
+  {:else if name === 'edit'}
+    <path
+      d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linejoin="round"
+    />
+    <path d="M13.5 7l3.5 3.5" stroke="currentColor" stroke-width="2" />
   {:else}
     <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5" />
     <path d="M6 18L18 6" stroke="currentColor" stroke-width="2.5" />

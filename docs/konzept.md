@@ -133,7 +133,7 @@ Die App hat zwei Modi: Übersicht zum Finden und Pflegen, Kochmodus zum freihän
 
 - Liste aller Rezepte mit Suche (Titel, Zutat) und Filter nach Tags
 - Detailansicht: Bild, Zutatenliste, Schritte, Portionen umrechnen
-- Bearbeiten im Formular mit Live-Vorschau; im Hintergrund wird die `.cook`-Datei geschrieben
+- Bearbeiten (Stift auf jeder Kachel der Übersicht und in der Detailansicht): `.cook`-Text neben der Live-Vorschau, Speichern überschreibt dieselbe Datei in Drive. Wurde die Datei seit dem letzten Abgleich in Drive geändert (z. B. am PC), verweigert die App das Speichern, damit nichts verloren geht. Später (Phase 4) optional ein Formular statt des Textes.
 - Neues Rezept aus Freitext (Seite „+ Rezept“): Text einfügen, Claude wandelt ihn in Cooklang um, ich prüfe und speichere (siehe „Rezept-Import per KI“)
 
 ### Kochmodus

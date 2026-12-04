@@ -3,7 +3,7 @@
   import { routeHref } from '../app/routes';
   import { settings } from '../app/settings.svelte';
   import { isDriveConfigured } from '../lib/drive/driveSession';
-  import RecipeView from './RecipeView.svelte';
+  import RecipeEditor from './RecipeEditor.svelte';
 
   /*
    * New recipe from free text: paste, let Claude convert it into the .cook format, check the preview,
@@ -12,7 +12,6 @@
 
   let { online }: { online: boolean } = $props();
 
-  const title = $derived(draft.parsed.recipe.metadata.title ?? draft.fileName.replace(/\.cook$/i, ''));
   const canConvert = $derived(
     online && settings.apiKey !== '' && draft.source.trim() !== '' && !draft.converting,
   );
@@ -68,20 +67,7 @@
       </div>
     {/if}
 
-    <div class="columns">
-      <div class="editor">
-        <label for="cook">Rezeptdatei (Änderungen erscheinen sofort in der Vorschau)</label>
-        <textarea id="cook" class="code" rows="24" bind:value={draft.cookText} spellcheck="false"></textarea>
-      </div>
-      <div class="preview">
-        <RecipeView
-          recipe={draft.parsed.recipe}
-          {title}
-          warnings={draft.parsed.warnings}
-          fileName={draft.fileName}
-        />
-      </div>
-    </div>
+    <RecipeEditor bind:text={draft.cookText} fileName={draft.fileName} />
 
     <div class="save">
       <label for="file-name">Dateiname in Drive (Kochbuch/rezepte/)</label>
@@ -139,12 +125,6 @@
     resize: vertical;
   }
 
-  textarea.code {
-    font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    font-size: 0.8rem;
-    line-height: 1.5;
-  }
-
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -177,24 +157,6 @@
 
   .notes ul {
     margin: 0.4rem 0 0;
-  }
-
-  .columns {
-    display: grid;
-    gap: 1.5rem;
-  }
-
-  @media (min-width: 1100px) {
-    .columns {
-      grid-template-columns: 1fr 1fr;
-      align-items: start;
-    }
-  }
-
-  .preview {
-    padding: 0 1rem 1rem;
-    border-radius: 12px;
-    border: 2px dashed #444;
   }
 
   .save {

@@ -70,7 +70,7 @@ class Library {
     }
   }
 
-  /** Adds a recipe just saved to Drive, so it is there right away without a sync. */
+  /** Stores a recipe just saved to Drive (new or edited), so it shows right away without a sync. */
   async addSaved(file: StoredRecipeFile): Promise<void> {
     if (!this.store) return;
     await this.store.save(file);

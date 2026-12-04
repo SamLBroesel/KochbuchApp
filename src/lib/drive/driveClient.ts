@@ -157,6 +157,22 @@ export class DriveClient {
     return (await response.json()) as DriveFile;
   }
 
+  async getFile(fileId: string): Promise<DriveFile> {
+    const response = await this.request(
+      `${DRIVE_API}/files/${encodeURIComponent(fileId)}?fields=${FILE_FIELDS}`,
+    );
+    return (await response.json()) as DriveFile;
+  }
+
+  /** Replaces the content of an existing file; name and folder stay. */
+  async updateTextFile(fileId: string, content: string): Promise<DriveFile> {
+    const response = await this.request(
+      `${DRIVE_UPLOAD_API}/files/${encodeURIComponent(fileId)}?uploadType=media&fields=${FILE_FIELDS}`,
+      { method: 'PATCH', headers: { 'Content-Type': 'text/plain; charset=UTF-8' }, body: content },
+    );
+    return (await response.json()) as DriveFile;
+  }
+
   async readText(fileId: string): Promise<string> {
     const response = await this.request(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media`);
     return response.text();
@@ -188,7 +204,7 @@ export class DriveClient {
       this.onTokenChange?.(null);
       throw new Error('Die Google-Anmeldung ist abgelaufen. Bitte neu abgleichen.');
     }
-    if (response.status === 403 && init.method === 'POST') {
+    if (response.status === 403 && init.method !== undefined && init.method !== 'GET') {
       throw new Error(
         'Google Drive erlaubt das Speichern nicht. Bitte die Anmeldung mit Schreibzugriff bestätigen.',
       );

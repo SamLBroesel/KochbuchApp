@@ -69,6 +69,25 @@ async function findRecipeFolder(drive: DriveClient): Promise<DriveFile> {
   return recipes;
 }
 
+/**
+ * Overwrites a recipe file with edited text. Refuses if the file changed in Drive since the local copy was
+ * synced (e.g. edited on the PC meanwhile), so no change is lost silently.
+ */
+export async function updateRecipeFile(
+  fileId: string,
+  text: string,
+  expectedModifiedTime: string,
+): Promise<DriveFile> {
+  const drive = await ensureSignedIn({ write: true });
+  const current = await drive.getFile(fileId);
+  if (current.modifiedTime !== expectedModifiedTime) {
+    throw new Error(
+      'Das Rezept wurde inzwischen in Drive geändert. Bitte erst mit Drive abgleichen und dann erneut bearbeiten.',
+    );
+  }
+  return drive.updateTextFile(fileId, text);
+}
+
 /** Saves a new recipe file into Kochbuch/rezepte. Never overwrites: an existing name is an error. */
 export async function saveNewRecipeFile(fileName: string, text: string): Promise<DriveFile> {
   const drive = await ensureSignedIn({ write: true });

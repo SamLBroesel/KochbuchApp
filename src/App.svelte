@@ -10,6 +10,7 @@
   import { isDriveConfigured } from './lib/drive/driveSession';
   import PrototypePage from './prototype/PrototypePage.svelte';
   import CookingMode from './views/CookingMode.svelte';
+  import EditPage from './views/EditPage.svelte';
   import ImportPage from './views/ImportPage.svelte';
   import RecipeDetail from './views/RecipeDetail.svelte';
   import RecipeList from './views/RecipeList.svelte';
@@ -62,9 +63,11 @@
   </header>
   <TimerBar />
 
-  <main class:wide={router.current.name === 'import'}>
+  <main class:wide={router.current.name === 'import' || router.current.name === 'edit'}>
     {#if router.current.name === 'recipe'}
       <RecipeDetail id={router.current.id} />
+    {:else if router.current.name === 'edit'}
+      <EditPage id={router.current.id} {online} />
     {:else if router.current.name === 'import'}
       <ImportPage {online} />
     {:else if router.current.name === 'settings'}

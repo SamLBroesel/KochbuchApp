@@ -3,6 +3,7 @@
   import { routeHref } from '../app/routes';
   import { isDriveConfigured } from '../lib/drive/driveSession';
   import { timers } from '../app/timers.svelte';
+  import Icon from './Icon.svelte';
   import { allTags, filterCatalog } from '../lib/recipes/catalog';
   import { formatSyncAge, isSyncStale } from '../lib/recipes/syncAge';
 
@@ -85,6 +86,14 @@
             <span class="warning-badge" title="Das Rezept enthält Formatfehler">!</span>
           {/if}
         </a>
+        <a
+          class="edit"
+          href={routeHref({ name: 'edit', id: entry.id })}
+          aria-label={`${entry.title} bearbeiten`}
+          title="Bearbeiten"
+        >
+          <Icon name="edit" />
+        </a>
       </li>
     {/each}
   </ul>
@@ -136,7 +145,13 @@
     gap: 0.5rem;
   }
 
-  .recipes a {
+  .recipes li {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .recipes a:first-child {
+    flex: 1;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -147,6 +162,18 @@
     background: var(--surface);
     color: var(--text);
     text-decoration: none;
+  }
+
+  .edit {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 1.1rem;
   }
 
   .title {

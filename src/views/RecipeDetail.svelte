@@ -19,6 +19,7 @@
     {#if entry.recipe.steps.length > 0}
       <a class="start-cooking" href={routeHref({ name: 'cooking', id })}>Kochen starten</a>
     {/if}
+    <a class="edit" href={routeHref({ name: 'edit', id })}>Bearbeiten</a>
   </RecipeView>
 {/if}
 
@@ -42,6 +43,18 @@
     color: #111;
     font-size: 1.2rem;
     font-weight: 600;
+    text-decoration: none;
+  }
+
+  .edit {
+    display: inline-flex;
+    align-items: center;
+    min-height: 64px;
+    margin: 1rem 0 0 0.75rem;
+    padding: 0 1.25rem;
+    border-radius: 12px;
+    border: 2px solid #444;
+    color: var(--text);
     text-decoration: none;
   }
 </style>

@@ -6,6 +6,10 @@ import type { StoredRecipeFile } from './recipeStore';
 export interface CatalogEntry {
   id: string;
   fileName: string;
+  /** Drive modifiedTime of the cached version; editing checks it before overwriting. */
+  modifiedTime: string;
+  /** The .cook source, for editing. */
+  text: string;
   title: string;
   recipe: Recipe;
   warnings: ParseWarning[];
@@ -18,7 +22,15 @@ export function buildCatalog(files: StoredRecipeFile[]): CatalogEntry[] {
     .map((file) => {
       const { recipe, warnings } = parseRecipe(file.text);
       const title = recipe.metadata.title ?? file.fileName.replace(/\.cook$/i, '');
-      return { id: file.id, fileName: file.fileName, title, recipe, warnings };
+      return {
+        id: file.id,
+        fileName: file.fileName,
+        modifiedTime: file.modifiedTime,
+        text: file.text,
+        title,
+        recipe,
+        warnings,
+      };
     })
     .sort((a, b) => collator.compare(a.title, b.title));
 }
