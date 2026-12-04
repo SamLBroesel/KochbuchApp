@@ -16,11 +16,11 @@ export default defineConfig({
     svelte(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/icon.svg'],
+      includeAssets: ['favicons/favicon.ico', 'favicons/favicon.svg', 'app-icons/app-icon-180.png'],
       manifest: {
-        name: 'Kochbuch',
-        short_name: 'Kochbuch',
-        description: 'Rezepte verwalten und freihändig kochen',
+        name: 'Stirwise',
+        short_name: 'Stirwise',
+        description: 'Cook smart. Eat happy. Rezepte verwalten und freihändig kochen.',
         lang: 'de',
         start_url: './',
         scope: './',
@@ -29,13 +29,14 @@ export default defineConfig({
         background_color: '#111111',
         theme_color: '#111111',
         icons: [
-          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          // Brand kit app icons: square and opaque, the mark sits well inside the maskable safe zone.
+          { src: 'app-icons/app-icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'app-icons/app-icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'app-icons/app-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,mp3}'],
         // vosk-browser inlines its WebAssembly (~6 MB) and must be precached to work offline.
         // The speech model itself (public/models) is cached by the app via the Cache API.
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,

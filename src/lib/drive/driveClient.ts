@@ -147,7 +147,7 @@ export class DriveClient {
 
   /** Creates a text file in the folder (multipart upload: name and content in one request). */
   async createTextFile(folderId: string, name: string, content: string): Promise<DriveFile> {
-    const boundary = `kochbuch-${crypto.randomUUID()}`;
+    const boundary = `stirwise-${crypto.randomUUID()}`;
     const response = await this.request(
       `${DRIVE_UPLOAD_API}/files?uploadType=multipart&fields=${FILE_FIELDS}`,
       {
@@ -175,7 +175,7 @@ export class DriveClient {
 
   /** Creates a binary file (e.g. a picture) in the folder, name and content in one request. */
   async createBlobFile(folderId: string, name: string, content: Blob): Promise<DriveFile> {
-    const boundary = `kochbuch-${crypto.randomUUID()}`;
+    const boundary = `stirwise-${crypto.randomUUID()}`;
     const response = await this.request(
       `${DRIVE_UPLOAD_API}/files?uploadType=multipart&fields=${FILE_FIELDS}`,
       {

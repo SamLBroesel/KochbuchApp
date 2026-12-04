@@ -4,6 +4,7 @@
   import { isDriveConfigured } from '../lib/drive/driveSession';
   import { timers } from '../app/timers.svelte';
   import Icon from './Icon.svelte';
+  import Logo from './Logo.svelte';
   import RecipeImage from './RecipeImage.svelte';
   import { allTags, filterCatalog } from '../lib/recipes/catalog';
   import { formatSyncAge, isSyncStale } from '../lib/recipes/syncAge';
@@ -68,10 +69,14 @@
 {#if !library.loaded}
   <p class="muted">Lade Rezepte …</p>
 {:else if library.entries.length === 0}
-  <p class="empty">
-    Noch keine Rezepte auf diesem Gerät. „Mit Drive abgleichen“ lädt die Rezepte aus
-    <code>Kochbuch/rezepte/</code>.
-  </p>
+  <div class="welcome">
+    <Logo label="Stirwise" />
+    <p class="hello">Meet Stirwise. Your kitchen buddy.</p>
+    <p class="empty">
+      Noch keine Rezepte auf diesem Gerät. „Mit Drive abgleichen“ lädt die Rezepte aus
+      <code>Kochbuch/rezepte/</code>, „+ Rezept“ legt ein neues an.
+    </p>
+  </div>
 {:else if visible.length === 0}
   <p class="empty">Kein Rezept passt zu Suche und Filter.</p>
 {:else}
@@ -213,5 +218,26 @@
   .empty {
     margin-top: 2rem;
     color: var(--muted);
+  }
+
+  .welcome {
+    margin-top: 3rem;
+    text-align: center;
+    font-size: 6rem;
+  }
+
+  .welcome :global(.logo) {
+    margin: 0 auto;
+  }
+
+  .welcome .hello {
+    margin: 1.5rem 0 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  .welcome .empty {
+    margin-top: 0.75rem;
+    font-size: 1rem;
   }
 </style>

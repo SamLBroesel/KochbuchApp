@@ -1,4 +1,6 @@
-# Kochbuch
+# Stirwise
+
+_Cook smart. Eat happy._
 
 Private PWA zum Verwalten von Rezepten und zum freihändigen Kochen am Android-Tablet. Konzept: [docs/konzept.md](docs/konzept.md), Arbeitsregeln: [CLAUDE.md](CLAUDE.md).
 

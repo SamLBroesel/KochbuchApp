@@ -1,6 +1,8 @@
-# Kochbuch – Rezeptverwaltung mit freihändigem Kochmodus
+# Stirwise – Rezeptverwaltung mit freihändigem Kochmodus
 
 Private Web-App (PWA) für einen einzigen Nutzer. Sie verwaltet Kochrezepte und führt am Android-Tablet per Sprache durchs Kochen: Schritte vorlesen, per Sprachbefehl weiterschalten, Timer im Hintergrund, Nachfragen über die Claude API.
+
+**Name und Marke:** Die App heißt Stirwise (Claims: „Cook smart. Eat happy.“ und „Your kitchen buddy.“, Markenfarbe #F2A93B). Logo, Favicons und App-Icons stammen aus dem Brand-Kit und liegen in `public/favicons/`, `public/app-icons/` und als Komponente `src/views/Logo.svelte`. Bewusst beim alten Namen bleiben: der Drive-Ordner `Kochbuch/` (dort liegen die Rezepte), die Namen des lokalen Speichers (IndexedDB `kochbuch`, `kochbuch.*` im localStorage, Cache `kochbuch-models-v1`), damit Rezepte, Schlüssel und Anmeldungen auf den Geräten erhalten bleiben, und das Aktivierungswort „Hey Koch“, weil das deutsche Sprachmodell „Stirwise“ nicht erkennt.
 
 Das vollständige Konzept steht in `docs/konzept.md`. Bei Unklarheiten zuerst dort nachsehen. Weicht die Umsetzung bewusst davon ab, das Konzept im selben Zug anpassen.
 

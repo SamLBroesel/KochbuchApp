@@ -1,8 +1,10 @@
-# Konzept Kochbuch-App mit Kochmodus
+# Konzept Stirwise: Rezepte und Kochmodus
 
 Dec 3, 2026 · @André
 
 ## Ziel und Rahmenbedingungen
+
+**Name und Marke:** Die App heißt Stirwise (Claims: „Cook smart. Eat happy.“ und „Your kitchen buddy.“, Markenfarbe #F2A93B). Logo, Favicons und App-Icons stammen aus dem Brand-Kit und liegen in `public/favicons/`, `public/app-icons/` und als Komponente `src/views/Logo.svelte`. Bewusst beim alten Namen bleiben: der Drive-Ordner `Kochbuch/` (dort liegen die Rezepte), die Namen des lokalen Speichers (IndexedDB `kochbuch`, `kochbuch.*` im localStorage, Cache `kochbuch-models-v1`), damit Rezepte, Schlüssel und Anmeldungen auf den Geräten erhalten bleiben, und das Aktivierungswort „Hey Koch“, weil das deutsche Sprachmodell „Stirwise“ nicht erkennt. In der App: Logo und Name in der Kopfzeile, „Cook smart. Eat happy.“ daneben (auf schmalen Bildschirmen ausgeblendet), „Meet Stirwise. Your kitchen buddy.“ als Begrüßung, solange noch keine Rezepte auf dem Gerät sind.
 
 Eine Web-App verwaltet meine Rezepte und führt mich am Android-Tablet freihändig durchs Kochen: Schritte werden vorgelesen, per Sprache weitergeschaltet, Timer laufen im Hintergrund, Nachfragen beantwortet die App.
 

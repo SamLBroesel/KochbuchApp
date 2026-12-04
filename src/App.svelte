@@ -12,6 +12,7 @@
   import PrototypePage from './prototype/PrototypePage.svelte';
   import CookingMode from './views/CookingMode.svelte';
   import EditPage from './views/EditPage.svelte';
+  import Logo from './views/Logo.svelte';
   import ImportPage from './views/ImportPage.svelte';
   import RecipeDetail from './views/RecipeDetail.svelte';
   import RecipeList from './views/RecipeList.svelte';
@@ -56,7 +57,11 @@
   <CookingMode id={router.current.id} />
 {:else}
   <header class="app-bar">
-    <a class="brand" href={routeHref({ name: 'list' })}>Kochbuch</a>
+    <a class="brand" href={routeHref({ name: 'list' })}>
+      <Logo />
+      <span>Stirwise</span>
+      <span class="claim">Cook smart. Eat happy.</span>
+    </a>
     {#if !online}<span class="offline">offline</span>{/if}
     <nav>
       <a href={routeHref({ name: 'import' })}>+ Rezept</a>
@@ -81,7 +86,7 @@
     {/if}
   </main>
 
-  <footer class="muted">Version {__APP_VERSION__}</footer>
+  <footer class="muted">Stirwise · Your kitchen buddy · Version {__APP_VERSION__}</footer>
 {/if}
 
 <style>
@@ -101,6 +106,25 @@
     min-height: 48px;
     display: inline-flex;
     align-items: center;
+    gap: 0.5rem;
+  }
+
+  .brand :global(.logo) {
+    height: 1.6em;
+  }
+
+  .claim {
+    margin-left: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  /* On narrow screens the claim would crowd the buttons. */
+  @media (max-width: 640px) {
+    .claim {
+      display: none;
+    }
   }
 
   nav {
