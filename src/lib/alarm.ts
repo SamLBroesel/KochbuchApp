@@ -1,3 +1,44 @@
+/** The alarm sound (relative, like the speech model, so the build works under any base path). */
+const ALARM_SOUND_PATH = 'sounds/Wecker.mp3';
+
+let soundBytes: Promise<ArrayBuffer | null> | null = null;
+
+/**
+ * Loads the alarm sound once and keeps it in memory, so it plays even if the network is gone later.
+ * The service worker precaches it as well. Resolves to null if it cannot be loaded.
+ */
+export function preloadAlarmSound(): Promise<ArrayBuffer | null> {
+  soundBytes ??= fetch(ALARM_SOUND_PATH)
+    .then((response) => (response.ok ? response.arrayBuffer() : null))
+    .catch((error: unknown) => {
+      console.warn('Alarm sound could not be loaded, using the built-in tones', error);
+      return null;
+    });
+  return soundBytes;
+}
+
+async function decodeAlarmSound(context: AudioContext): Promise<AudioBuffer | null> {
+  const bytes = await preloadAlarmSound();
+  if (!bytes) return null;
+  try {
+    // decodeAudioData detaches its input, so decode a copy.
+    return await context.decodeAudioData(bytes.slice(0));
+  } catch (error) {
+    console.warn('Alarm sound could not be decoded, using the built-in tones', error);
+    return null;
+  }
+}
+
+/** Plays the alarm sound and returns how long it lasts in ms. */
+function playSound(context: AudioContext, sound: AudioBuffer): number {
+  const source = context.createBufferSource();
+  source.buffer = sound;
+  source.connect(context.destination);
+  source.start();
+  navigator.vibrate?.([500, 200, 500, 200, 500]);
+  return sound.duration * 1000;
+}
+
 const PULSE_SECONDS = 0.18;
 /** Alternating high tones cut through kitchen noise better than a single soft sine beep. */
 const PULSE_FREQUENCIES = [988, 1319, 988, 1319, 988, 1319];
@@ -20,12 +61,13 @@ function playPattern(context: AudioContext): void {
   navigator.vibrate?.([500, 200, 500, 200, 500]);
 }
 
-/** Duration of one pattern: six pulses with short gaps. */
+/** Fallback if the sound file is missing: six alternating pulses with short gaps. */
 const PATTERN_MS = PULSE_FREQUENCIES.length * (PULSE_SECONDS + 0.06) * 1000;
 
 /**
- * Alarm sequence: pattern, spoken announcement, pattern again, then it ends by itself.
- * Returns a function that cuts the sequence short. Uses Web Audio, so no audio file is needed.
+ * Alarm sequence: alarm sound, spoken announcement, alarm sound again, then it ends by itself.
+ * Returns a function that cuts the sequence short. Plays public/sounds/Wecker.mp3 via Web Audio;
+ * if that cannot be loaded, generated tones stand in.
  */
 export function ringAlarm(announce: () => Promise<void>): { stop: () => void; finished: Promise<void> } {
   const context = new AudioContext();
@@ -40,13 +82,18 @@ export function ringAlarm(announce: () => Promise<void>): { stop: () => void; fi
   };
 
   const finished = (async () => {
-    playPattern(context);
-    await wait(PATTERN_MS + 200);
+    const sound = await decodeAlarmSound(context);
+    const play = (): number => {
+      if (sound) return playSound(context, sound);
+      playPattern(context);
+      return PATTERN_MS;
+    };
+    if (stopped) return;
+    await wait(play() + 200);
     if (stopped) return;
     await announce();
     if (stopped) return;
-    playPattern(context);
-    await wait(PATTERN_MS + 200);
+    await wait(play() + 200);
     stop();
   })();
 

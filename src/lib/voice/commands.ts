@@ -17,7 +17,11 @@ export type VoiceCommand =
   /** Timer not taken from the recipe: "Timer zehn Minuten für die Nudeln". */
   | { kind: 'freeTimer'; durationMs: number; name: string | null }
   /** Lowercase timer name, or null for "Alarm aus" / "Timer stoppen". */
-  | { kind: 'stopTimer'; name: string | null };
+  | { kind: 'stopTimer'; name: string | null }
+  /** "Timer Nudeln anhalten"; null name when no timer is named. */
+  | { kind: 'pauseTimer'; name: string | null }
+  /** "Timer Nudeln fortsetzen"; null name when no timer is named. */
+  | { kind: 'resumeTimer'; name: string | null };
 
 export type VoiceCommandKind = VoiceCommand['kind'];
 
@@ -87,6 +91,29 @@ const TIMER_STOP_WORDS = new Set([
   'ab',
   'entfernen',
 ]);
+
+const TIMER_PAUSE_WORDS = new Set([
+  'anhalten',
+  'halte',
+  'halt',
+  'pausieren',
+  'pausiere',
+  'pause',
+  'unterbrechen',
+  'unterbreche',
+]);
+const TIMER_RESUME_WORDS = new Set([
+  'fortsetzen',
+  'setze',
+  'setz',
+  'fort',
+  'weiter',
+  'weiterlaufen',
+  'laufen',
+  'läuft',
+  'fortfahren',
+]);
+const TIMER_PAUSE_FILLER = new Set(['lass', 'lasse', 'lassen', 'für', 'mit', 'wieder']);
 
 /** Words around a free timer that are not part of its name. */
 const TIMER_FILLER = new Set([
@@ -161,6 +188,19 @@ function recognizeStopTimer(tokens: readonly string[]): VoiceCommand | null {
   if (!tokens.some((t) => TIMER_WORDS.has(t)) || !tokens.some((t) => TIMER_STOP_WORDS.has(t))) return null;
   const ignore = new Set([...TIMER_STOP_WORDS, ...ARTICLES, 'für', 'den', 'mit']);
   return { kind: 'stopTimer', name: nameFrom(tokens, ignore) };
+}
+
+/** "Timer Nudeln anhalten", "Nudeltimer weiter": needs a timer word, so a bare "weiter" stays the next step. */
+function recognizePauseOrResume(tokens: readonly string[]): VoiceCommand | null {
+  if (!tokens.some((t) => TIMER_WORDS.has(t))) return null;
+  const ignore = new Set([...TIMER_PAUSE_FILLER, ...ARTICLES]);
+  if (tokens.some((t) => TIMER_PAUSE_WORDS.has(t))) {
+    return { kind: 'pauseTimer', name: nameFrom(tokens, new Set([...ignore, ...TIMER_PAUSE_WORDS])) };
+  }
+  if (tokens.some((t) => TIMER_RESUME_WORDS.has(t))) {
+    return { kind: 'resumeTimer', name: nameFrom(tokens, new Set([...ignore, ...TIMER_RESUME_WORDS])) };
+  }
+  return null;
 }
 
 function recognizeTimeRemaining(text: string): VoiceCommand | null {
@@ -255,6 +295,7 @@ export function recognizeCommand(text: string): VoiceCommand | null {
 
   return (
     recognizeStopTimer(tokens) ??
+    recognizePauseOrResume(tokens) ??
     recognizeTimeRemaining(normalized) ??
     recognizeFreeTimer(tokens) ??
     recognizeGoToStep(tokens) ??

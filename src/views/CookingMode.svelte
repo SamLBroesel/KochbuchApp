@@ -29,7 +29,7 @@
     timersStatusAnswer,
   } from '../lib/cooking/voiceAnswers';
   import { formatIngredientQuantity, formatServings, formatTimerDuration } from '../lib/recipe/format';
-  import { startTimer, type CookingTimer } from '../lib/timer/timer';
+  import { isExpired, isPaused, startTimer, type CookingTimer } from '../lib/timer/timer';
   import { recognizeCommand, type VoiceCommand } from '../lib/voice/commands';
   import { SpeechController } from '../lib/voice/speech';
   import { voice, type VoiceState } from '../app/voice.svelte';
@@ -236,6 +236,12 @@
       case 'stopTimer':
         stopTimerByVoice(command.name);
         break;
+      case 'pauseTimer':
+        pauseOrResumeByVoice(command.name, true);
+        break;
+      case 'resumeTimer':
+        pauseOrResumeByVoice(command.name, false);
+        break;
     }
   }
 
@@ -252,6 +258,25 @@
       say(`Timer ${only.name} ist gestoppt.`);
     } else if (candidates.length === 0) {
       say(name === null ? 'Es läuft gerade kein Timer.' : `Einen Timer ${name} gibt es nicht.`);
+    } else {
+      say(`Welchen Timer? Es gibt: ${candidates.map((timer) => timer.name).join(', ')}.`);
+    }
+  }
+
+  /** "Timer anhalten" acts on the only running timer; with several it asks which one. */
+  function pauseOrResumeByVoice(name: string | null, pause: boolean): void {
+    const now = Date.now();
+    const fitting = timers.list.filter((timer) =>
+      pause ? !isPaused(timer) && !isExpired(timer, now) : isPaused(timer),
+    );
+    const candidates = name === null ? fitting : findTimers(fitting, name);
+    const [only] = candidates;
+    if (candidates.length === 1 && only) {
+      void (pause ? timers.pause(only.id) : timers.resume(only.id));
+      say(pause ? `Timer ${only.name} ist angehalten.` : `Timer ${only.name} läuft weiter.`);
+    } else if (candidates.length === 0) {
+      const what = pause ? 'läuft' : 'ist angehalten';
+      say(name === null ? `Gerade ${what} kein Timer.` : `Kein Timer ${name} ${what}.`);
     } else {
       say(`Welchen Timer? Es gibt: ${candidates.map((timer) => timer.name).join(', ')}.`);
     }

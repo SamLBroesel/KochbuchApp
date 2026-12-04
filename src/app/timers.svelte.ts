@@ -1,4 +1,4 @@
-import { ringAlarm } from '../lib/alarm';
+import { preloadAlarmSound, ringAlarm } from '../lib/alarm';
 import { openDatabase } from '../lib/storage/db';
 import {
   expiryAnnouncement,
@@ -28,6 +28,7 @@ class Timers {
   private interval: ReturnType<typeof setInterval> | undefined;
 
   async init(): Promise<void> {
+    void preloadAlarmSound();
     try {
       this.store = new TimerStore(await openDatabase());
       this.list = (await this.store.loadAll()).sort((a, b) => a.endsAt - b.endsAt);
@@ -64,10 +65,26 @@ class Timers {
 
   /** Pauses a running timer or continues a paused one. */
   async togglePause(id: string): Promise<void> {
-    const now = Date.now();
     const timer = this.list.find((item) => item.id === id);
-    if (!timer) return;
-    const changed = timer.pausedAt != null ? resumeTimer(timer, now) : pauseTimer(timer, now);
+    if (timer) await this.update(timer, timer.pausedAt != null ? resumeTimer : pauseTimer);
+  }
+
+  async pause(id: string): Promise<void> {
+    const timer = this.list.find((item) => item.id === id);
+    if (timer) await this.update(timer, pauseTimer);
+  }
+
+  async resume(id: string): Promise<void> {
+    const timer = this.list.find((item) => item.id === id);
+    if (timer) await this.update(timer, resumeTimer);
+  }
+
+  private async update(
+    timer: CookingTimer,
+    change: (timer: CookingTimer, now: number) => CookingTimer,
+  ): Promise<void> {
+    const id = timer.id;
+    const changed = change(timer, Date.now());
     if (changed === timer) return;
     this.list = this.list
       .map((item) => (item.id === id ? changed : item))

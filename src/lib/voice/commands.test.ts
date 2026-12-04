@@ -115,6 +115,26 @@ describe('recognizeCommand: stop timer', () => {
   });
 });
 
+describe('recognizeCommand: pause and resume timer', () => {
+  it.each([
+    ['Timer anhalten', 'pauseTimer', null],
+    ['Timer Nudeln anhalten', 'pauseTimer', 'nudeln'],
+    ['halte den Nudeltimer an', 'pauseTimer', 'nudel'],
+    ['Timer für die Sauce pausieren', 'pauseTimer', 'sauce'],
+    ['Timer fortsetzen', 'resumeTimer', null],
+    ['Nudeltimer weiter', 'resumeTimer', 'nudel'],
+    ['setze den Timer Sauce fort', 'resumeTimer', 'sauce'],
+    ['lass den Timer weiterlaufen', 'resumeTimer', null],
+  ])('"%s" → %s %s', (text, kind, name) => {
+    expect(recognizeCommand(text)).toEqual({ kind, name });
+  });
+
+  it('keeps bare "weiter" and "Pause" as their own commands', () => {
+    expect(recognizeCommand('weiter')).toEqual({ kind: 'next' });
+    expect(recognizeCommand('Pause')).toEqual({ kind: 'stop' });
+  });
+});
+
 describe('recognizeCommand: misheard words', () => {
   it.each([
     ['heiter', 'next'],

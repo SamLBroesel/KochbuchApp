@@ -151,7 +151,7 @@ Timer laufen im Hintergrund und blockieren nie das Weiterschalten.
 1. Enthält ein Schritt eine Zeitangabe, fragt die App beim Vorlesen: „Timer für die Sauce, 45 Minuten, starten?“
 2. „Ja“ startet ihn. Ich kann sofort mit „Weiter“ zum nächsten Schritt.
 3. Eine einzeilige Leiste oben zeigt alle laufenden Timer mit Namen und Restzeit, mehrere parallel (passen sie nicht, scrollt die Leiste seitlich). Jeder Timer hat Player-Symbole: ⏸ hält an, ▶ setzt fort, ⏹ stoppt und entfernt ihn. Ein angehaltener Timer speichert den Zeitpunkt des Anhaltens; beim Fortsetzen verschiebt sich die Endzeit um die Pause.
-4. Läuft ein Timer ab: Tonfolge, direkt danach die Ansage „Die Sauce ist fertig, aus Schritt 3“, dann die Tonfolge noch einmal; danach endet der Alarm von selbst. „Alarm aus“ bricht ihn vorher ab. Der abgelaufene Timer bleibt in der Timer-Leiste sichtbar markiert, bis ich ihn entferne. Antippen springt zum Schritt.
+4. Läuft ein Timer ab: Weckton (`public/sounds/Wecker.mp3`, vom Service Worker für offline zwischengespeichert; fehlt er, ersetzt ihn eine erzeugte Tonfolge), direkt danach die Ansage „Die Sauce ist fertig, aus Schritt 3“, dann der Weckton noch einmal; danach endet der Alarm von selbst. „Alarm aus“ bricht ihn vorher ab. Der abgelaufene Timer bleibt in der Timer-Leiste sichtbar markiert, bis ich ihn entferne. Antippen springt zum Schritt.
 5. Freie Timer per Sprache: „Stell einen Timer für 5 Minuten, Ofen“.
 
 Timer bleiben erhalten, wenn ich zwischendurch in ein anderes Rezept wechsle (z. B. Beilage aus separatem Rezept).
@@ -184,6 +184,7 @@ Die Sprachsteuerung wird im Kochmodus per Schalter „🎤“ eingeschaltet; die
 | „Timer 5 Minuten Ofen“ | startet einen freien Timer mit Namen |
 | „Wie lange noch?“ | liest die Restzeit aller Timer |
 | „Timer Sauce stoppen“ | stoppt einen Timer |
+| „Timer Sauce anhalten“ / „Timer Sauce fortsetzen“ | hält einen Timer an oder lässt ihn weiterlaufen; ohne Namen der einzige passende Timer, sonst fragt die App nach |
 | „Pause“ / „Stopp“ | unterbricht das Vorlesen |
 
 Die Erkennung soll tolerant sein (Synonyme, „äh“, Zahlwörter wie „fünf“, „fünfundvierzig“, „eine halbe Stunde“). Die Liste ist erweiterbar. Weitere Formen: „Zutaten“ liest am Anfang die Zutaten des ganzen Rezepts; eine bloße Zeitangabe („zehn Minuten für die Nudeln“) startet einen Timer; „Alarm aus“ beendet einen klingelnden Alarm. Weil Vosk mit dem kleinen Modell Wörter manchmal verhört, sind gemessene Fehlhörungen abgefangen: „herr (die) koch“ für „Hey Koch“, „Charlotten“ für „Schalotten“ (Zutaten werden mit kleinem Editierabstand gesucht), einzelne Befehlswörter mit einem Buchstaben Abweichung („weiten“ → weiter), ein „Timer“-ähnliches Wort vor einer Zeitangabe („wimmer zehn Minuten“).
