@@ -4,6 +4,7 @@
   import { isDriveConfigured } from '../lib/drive/driveSession';
   import { timers } from '../app/timers.svelte';
   import Icon from './Icon.svelte';
+  import RecipeImage from './RecipeImage.svelte';
   import { allTags, filterCatalog } from '../lib/recipes/catalog';
   import { formatSyncAge, isSyncStale } from '../lib/recipes/syncAge';
 
@@ -78,10 +79,13 @@
     {#each visible as entry (entry.id)}
       <li>
         <a href={routeHref({ name: 'recipe', id: entry.id })}>
-          <span class="title">{entry.title}</span>
-          {#if entry.recipe.metadata.tags.length > 0}
-            <span class="muted">{entry.recipe.metadata.tags.join(' · ')}</span>
-          {/if}
+          <span class="thumb"><RecipeImage url={library.imageUrl(entry.fileName)} /></span>
+          <span class="text">
+            <span class="title">{entry.title}</span>
+            {#if entry.recipe.metadata.tags.length > 0}
+              <span class="muted">{entry.recipe.metadata.tags.join(' · ')}</span>
+            {/if}
+          </span>
           {#if entry.warnings.length > 0}
             <span class="warning-badge" title="Das Rezept enthält Formatfehler">!</span>
           {/if}
@@ -153,15 +157,30 @@
   .recipes a:first-child {
     flex: 1;
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 1rem;
+    align-items: center;
+    gap: 1rem;
     min-height: 64px;
-    padding: 0.75rem 1rem;
+    padding: 0.5rem 1rem 0.5rem 0.5rem;
     border-radius: 12px;
     background: var(--surface);
     color: var(--text);
     text-decoration: none;
+  }
+
+  .thumb {
+    flex: none;
+    width: 112px;
+    height: 84px;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .text {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
   }
 
   .edit {

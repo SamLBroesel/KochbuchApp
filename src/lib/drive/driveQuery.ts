@@ -40,6 +40,25 @@ export function multipartUploadBody(
   ].join('\r\n');
 }
 
+/** Multipart upload body for binary content such as pictures; the browser sends the Blob as is. */
+export function multipartUploadBlob(
+  metadata: Record<string, unknown>,
+  content: Blob,
+  boundary: string,
+): Blob {
+  const head = [
+    `--${boundary}`,
+    'Content-Type: application/json; charset=UTF-8',
+    '',
+    JSON.stringify(metadata),
+    `--${boundary}`,
+    `Content-Type: ${content.type || 'application/octet-stream'}`,
+    '',
+    '',
+  ].join('\r\n');
+  return new Blob([head, content, `\r\n--${boundary}--\r\n`]);
+}
+
 export function filesInFolderQuery(folderId: string): string {
   return `${quote(folderId)} in parents and mimeType != ${quote(FOLDER_MIME_TYPE)} and trashed = false`;
 }

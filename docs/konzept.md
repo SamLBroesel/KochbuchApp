@@ -132,8 +132,16 @@ Die App hat zwei Modi: Übersicht zum Finden und Pflegen, Kochmodus zum freihän
 
 ### Rezeptübersicht und Pflege
 
-- Liste aller Rezepte mit Suche (Titel, Zutat) und Filter nach Tags
+- Liste aller Rezepte mit Suche (Titel, Zutat) und Filter nach Tags; jede Kachel zeigt das Bild des Rezepts, ohne Bild einen Platzhalter
 - Detailansicht: Bild, Zutatenliste, Schritte, Portionen umrechnen
+- Bild pro Rezept (oben auf der Bearbeiten-Seite): höchstens eins, keine Bilder pro Schritt. Zuordnung über den Namen: `bilder/Gulasch.jpg` gehört zu `rezepte/Gulasch.cook`, die Rezeptdatei bleibt unverändert; Umbenennen und Löschen in der App nehmen das Bild mit. Am PC abgelegte Bilder dürfen auch PNG oder WebP sein; gibt es mehrere, gilt das neueste. Die App verkleinert jedes Bild auf höchstens 1200 Pixel und speichert es als JPEG in Drive; der Abgleich lädt die Bilder in den lokalen Speicher, damit sie offline sichtbar sind. Ein neues Bild erscheint erst als Vorschau und wird mit „Bild speichern“ abgelegt. Woher es kommen kann:
+  - Zwischenablage: Knopf „Aus Zwischenablage einfügen“ oder Strg+V; ein Bild oder eine kopierte Bildadresse
+  - Datei hochladen, am Tablet auch direkt mit der Kamera
+  - Bildadresse einfügen; die App lädt das Bild selbst herunter
+  - „Bild bei Google suchen“ öffnet die Google-Bildersuche mit dem Rezepttitel. Dort „Bild kopieren“ (klappt immer) oder „Bildadresse kopieren“ und in der App einfügen
+  - Suche nach frei lizenzierten Bildern in der App über Openverse (Wikimedia Commons, Flickr u. a.), ohne Schlüssel
+
+  Grenzen ohne eigenen Server: Der Browser darf ein fremdes Bild nur herunterladen, wenn dessen Bildserver das erlaubt (CORS). Viele tun das (Wikimedia, der Bildserver von Chefkoch), andere nicht; dann bleibt „Bild kopieren“. Eine Google-Bildersuche direkt in der App geht nicht: Googles Such-API nimmt keine neuen Nutzer mehr an und wird zum 1.1.2027 abgeschaltet. Die Suche von Chefkoch lässt der Browser nicht zu, Pexels und Unsplash bräuchten einen eigenen Schlüssel.
 - Bearbeiten (Stift auf jeder Kachel der Übersicht und in der Detailansicht): `.cook`-Text neben der Live-Vorschau, Speichern überschreibt dieselbe Datei in Drive. Wurde die Datei seit dem letzten Abgleich in Drive geändert (z. B. am PC), verweigert die App das Speichern, damit nichts verloren geht. Statt selbst im Text zu ändern, kann ich die Änderung in Worten beschreiben („Für 4 Personen statt 2“, „Sahne durch Crème fraîche ersetzen“); Claude ändert die Datei, die App prüft sie wie beim Import, und das Ergebnis landet zur Kontrolle im Editor (mit „Rückgängig“). Unten auf der Seite: Datei umbenennen (nie auf einen vorhandenen Namen) und Rezept löschen (die Datei kommt in den Papierkorb von Google Drive, 30 Tage wiederherstellbar). Später (Phase 4) optional ein Formular statt des Textes.
 - Neues Rezept aus Freitext (Seite „+ Rezept“): Text einfügen, Claude wandelt ihn in Cooklang um, ich prüfe und speichere (siehe „Rezept-Import per KI“)
 
@@ -223,7 +231,7 @@ Läuft beim Kochen Musik über Spotify auf einem anderen Gerät (Echo, Spotify-C
 4. **Vorschau und Korrektur:** links der `.cook`-Text zum Bearbeiten, rechts die Vorschau wie in der Detailansicht; jede Änderung wird sofort neu geprüft.
 5. **Speichern:** als neue Datei in `Kochbuch/rezepte/` (Name aus dem Titel, änderbar; vorhandene Dateien werden nie überschrieben) und sofort im lokalen Cache.
 
-Technik: Claude API direkt aus dem Browser mit dem offiziellen SDK (nur auf der Import-Seite nachgeladen), Modell einstellbar (voreingestellt Claude Opus 5.5, mittlerer Denkaufwand), API-Schlüssel nur lokal in IndexedDB. Ein Rezept kostet geschätzt wenige Cent. Bilder kommen später höchstens als ein Titelbild pro Rezept, nicht pro Schritt.
+Technik: Claude API direkt aus dem Browser mit dem offiziellen SDK (nur auf der Import-Seite nachgeladen), Modell einstellbar (voreingestellt Claude Opus 5.5, mittlerer Denkaufwand), API-Schlüssel nur lokal in IndexedDB. Ein Rezept kostet geschätzt wenige Cent. Ein Bild pro Rezept fügt man nach dem Speichern auf der Bearbeiten-Seite hinzu.
 
 Härten: Was beim Import der Bestandsrezepte schiefgeht, wird entweder eine Regel im System-Prompt (`src/lib/import/cookPrompt.ts`) oder eine zusätzliche Prüfung in `reviewCookText`, jeweils mit Test.
 
@@ -284,7 +292,7 @@ Ergebnis am Tablet: „Hey Koch“ wird gut erkannt, mit einer kurzen Bedenkseku
 **Offene Fragen**
 
 - ~~Welches Aktivierungswort?~~ Entschieden: „Hey Koch“
-- ~~Sollen Bilder pro Schritt möglich sein oder nur ein Titelbild?~~ Entschieden: höchstens ein Titelbild pro Rezept, später
+- ~~Sollen Bilder pro Schritt möglich sein oder nur ein Titelbild?~~ Entschieden: ein Bild pro Rezept, umgesetzt (siehe „Rezeptübersicht und Pflege“)
 
 ## Umsetzungsplan
 
@@ -293,6 +301,6 @@ Die Umsetzung läuft in vier Phasen; jede endet mit etwas, das ich beim Kochen a
 1. **Prototyp (Risiken klären):** leere PWA auf GitHub Pages, Drive-Anmeldung, eine Datei lesen, Aktivierungswort + „Weiter“, ein Timer mit Bildschirm aus. Ergebnis: Entscheidung, ob die Architektur trägt.
 2. **Rezept-Import per KI:** ersetzt die einmalige Migration (Entscheidung 04.12.2026, siehe „Rezept-Import per KI“). Erst zurückgestellt, bis sich das `.cook`-Format im Kochmodus gefestigt hatte; die Bestandsrezepte laufen durch den Import und härten ihn.
 3. **Kochmodus (Kern):** Rezeptliste, Detailansicht, Kochmodus mit Schritten, Vorlesen, festen Sprachbefehlen und Hintergrund-Timern, lokaler Cache.
-4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, Portionen umrechnen, Mise en place, Titelbild pro Rezept.
+4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, Portionen umrechnen, Mise en place. (Titelbild pro Rezept vorgezogen, umgesetzt.)
 
 Umgesetzt wird gemeinsam mit Claude Code; die Phasen eignen sich direkt als Arbeitspakete.

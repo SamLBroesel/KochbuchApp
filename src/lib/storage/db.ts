@@ -2,13 +2,14 @@
  * Minimal promise wrapper around IndexedDB. IndexedDB is the local cache; Google Drive stays the source of truth.
  */
 export const DB_NAME = 'kochbuch';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 export const STORES = {
   timers: 'timers',
   settings: 'settings',
   files: 'files',
   recipes: 'recipes',
+  images: 'images',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -29,6 +30,7 @@ export function openDatabase(factory: IDBFactory = indexedDB): Promise<IDBDataba
     if (!db.objectStoreNames.contains(STORES.files)) db.createObjectStore(STORES.files, { keyPath: 'id' });
     if (!db.objectStoreNames.contains(STORES.recipes))
       db.createObjectStore(STORES.recipes, { keyPath: 'id' });
+    if (!db.objectStoreNames.contains(STORES.images)) db.createObjectStore(STORES.images, { keyPath: 'id' });
   };
   return promisify(request);
 }

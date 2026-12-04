@@ -6,16 +6,19 @@
   import {
     isDriveConfigured,
     renameRecipeFile,
+    renameRecipeImages,
     trashRecipeFile,
+    trashRecipeImages,
     updateRecipeFile,
   } from '../lib/drive/driveSession';
   import { normalizeRecipeFileName } from '../lib/recipes/fileName';
+  import ImagePicker from './ImagePicker.svelte';
   import RecipeEditor from './RecipeEditor.svelte';
 
   /**
    * Edits an existing recipe: the .cook text next to the live preview, saved back into the same Drive file.
    * Changes can also be described in words and applied by Claude; the result lands in the editor for review.
-   * Below: rename the file or move it to the Drive trash.
+   * Below: the recipe's picture, then rename the file or move it to the Drive trash (the picture goes along).
    */
 
   let { id, online }: { id: string; online: boolean } = $props();
@@ -95,7 +98,9 @@
   function rename(): Promise<void> {
     return run('rename', async () => {
       if (!entry || !normalizedName || normalizedName === entry.fileName) return;
+      const oldName = entry.fileName;
       const file = await renameRecipeFile(entry.id, normalizedName);
+      await library.picturesRenamed(await renameRecipeImages(oldName, file.name));
       // The cache keeps the saved text; unsaved edits in the editor stay untouched.
       await library.addSaved({
         id: file.id,
@@ -111,8 +116,10 @@
     if (!entry) return Promise.resolve();
     const question = `Rezept „${entry.title}“ löschen? Die Datei kommt in den Papierkorb von Google Drive und lässt sich dort 30 Tage lang wiederherstellen.`;
     if (!confirm(question)) return Promise.resolve();
+    const recipeFileName = entry.fileName;
     return run('delete', async () => {
       await trashRecipeFile(id);
+      await library.picturesRemoved(await trashRecipeImages(recipeFileName));
       await library.removeLocal(id);
       location.hash = routeHref({ name: 'list' });
     });
@@ -132,6 +139,8 @@
 {:else}
   <h1>Bearbeiten: {entry.title}</h1>
   <p class="muted">Datei in Drive: Kochbuch/rezepte/{entry.fileName}</p>
+
+  <ImagePicker fileName={entry.fileName} title={entry.title} {online} />
 
   <section class="claude">
     <label for="instruction">Änderung beschreiben, Claude setzt sie um:</label>

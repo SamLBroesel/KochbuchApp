@@ -41,7 +41,7 @@ Vor jedem Commit müssen `npm run check` und `npm run test` grün sein.
 
 ## Datenformat: Cooklang mit eigenen Erweiterungen
 
-Jedes Rezept ist eine `.cook`-Datei in `Kochbuch/rezepte/`. Bilder liegen in `Kochbuch/bilder/`. Der Parser wird selbst geschrieben (oder eine Bibliothek erweitert), weil wir Erweiterungen brauchen, die Standard-Cooklang nicht kennt. Das Format ist noch nicht endgültig: Ergeben sich in Phase 3 neue Anforderungen, Regeln hier und in `docs/konzept.md` anpassen, solange noch keine Bestandsrezepte migriert sind. Der Parser ist der wichtigste testbare Kern: jede Regel unten bekommt Unit-Tests, `docs/beispiele/Rindergulasch.cook` dient als Referenzrezept.
+Jedes Rezept ist eine `.cook`-Datei in `Kochbuch/rezepte/`. Bilder liegen in `Kochbuch/bilder/`, eins pro Rezept, zugeordnet über den Namen (`Gulasch.jpg` zu `Gulasch.cook`). Der Parser wird selbst geschrieben (oder eine Bibliothek erweitert), weil wir Erweiterungen brauchen, die Standard-Cooklang nicht kennt. Das Format ist noch nicht endgültig: Ergeben sich in Phase 3 neue Anforderungen, Regeln hier und in `docs/konzept.md` anpassen, solange noch keine Bestandsrezepte migriert sind. Der Parser ist der wichtigste testbare Kern: jede Regel unten bekommt Unit-Tests, `docs/beispiele/Rindergulasch.cook` dient als Referenzrezept.
 
 | Regel                       | Schreibweise                                                         | Verhalten der App                                                          |
 | --------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -85,6 +85,6 @@ Sprachfunktionen lassen sich nicht sinnvoll automatisiert testen. Logik dahinter
    In der App ein Rezept als Freitext einfügen, Claude wandelt es in `.cook` um, die App prüft das Ergebnis mit dem eigenen Parser, ich korrigiere in der Vorschau und speichere in Drive. Die Bestandsrezepte (Word, Google Notizen) laufen alle durch diesen Import; an ihnen wird er gehärtet.
 3. **Kochmodus (Kern)** ← aktuell
    Rezeptliste, Detailansicht, Kochmodus, Vorlesen, feste Sprachbefehle, Hintergrund-Timer, lokaler Cache.
-4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, Portionen umrechnen, Mise en place, Titelbild pro Rezept.
+4. **Komfort:** Nachfragen per Sprachmodell, Bearbeiten im Formular, Portionen umrechnen, Mise en place. (Titelbild pro Rezept vorgezogen, umgesetzt.)
 
 Beim Abschluss einer Phase den Pfeil „← aktuell“ weiterschieben.

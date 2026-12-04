@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type IconName = 'play' | 'pause' | 'stop' | 'cancel' | 'edit';
+  export type IconName = 'play' | 'pause' | 'stop' | 'cancel' | 'edit' | 'dish';
 </script>
 
 <script lang="ts">
@@ -27,6 +27,17 @@
       stroke-linejoin="round"
     />
     <path d="M13.5 7l3.5 3.5" stroke="currentColor" stroke-width="2" />
+  {:else if name === 'dish'}
+    <!-- Cloche on a plate: placeholder for recipes without a picture. -->
+    <path
+      d="M4 16.5a8 8 0 0 1 16 0z"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linejoin="round"
+    />
+    <path d="M2.5 19h19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    <circle cx="12" cy="7" r="1.3" fill="currentColor" />
   {:else}
     <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5" />
     <path d="M6 18L18 6" stroke="currentColor" stroke-width="2.5" />

@@ -1,3 +1,5 @@
+import type { ImageSource, RemoteImageFile } from '../images/imageSync';
+import { imageFileNameFor, imagesOfRecipe, renamedImageName } from '../images/recipeImage';
 import type { RecipeSource, RemoteRecipeFile } from '../recipes/sync';
 import { DriveClient, type DriveFile } from './driveClient';
 import { parseStoredToken, SCOPE_FULL, serializeToken } from './storedToken';
@@ -10,6 +12,7 @@ import { parseStoredToken, SCOPE_FULL, serializeToken } from './storedToken';
 
 const ROOT_FOLDER = 'Kochbuch';
 const RECIPE_FOLDER = 'rezepte';
+const IMAGE_FOLDER = 'bilder';
 const TOKEN_KEY = 'kochbuch.driveToken';
 
 let client: DriveClient | null = null;
@@ -69,6 +72,67 @@ async function findRecipeFolder(drive: DriveClient): Promise<DriveFile> {
   return recipes;
 }
 
+/** Kochbuch/bilder; created on the first saved picture. Null if it does not exist and `create` is false. */
+async function findImageFolder(drive: DriveClient, create: boolean): Promise<DriveFile | null> {
+  const root = await drive.findFolder(ROOT_FOLDER);
+  if (!root) throw new Error(`Ordner „${ROOT_FOLDER}“ in Google Drive nicht gefunden.`);
+  const folder = await drive.findFolder(IMAGE_FOLDER, root.id);
+  if (folder || !create) return folder;
+  return drive.createFolder(IMAGE_FOLDER, root.id);
+}
+
+async function picturesOf(drive: DriveClient, recipeFileName: string): Promise<DriveFile[]> {
+  const folder = await findImageFolder(drive, false);
+  return folder ? imagesOfRecipe(await drive.listFiles(folder.id), recipeFileName) : [];
+}
+
+export interface SavedPicture {
+  file: DriveFile;
+  /** Older pictures of the same recipe (other extension) moved to the trash. */
+  trashedIds: string[];
+}
+
+/**
+ * Saves the picture of a recipe as Kochbuch/bilder/<recipe name>.jpg, replacing an existing one.
+ * Pictures of the same recipe with another extension go to the trash, so exactly one remains.
+ */
+export async function saveRecipeImage(recipeFileName: string, jpeg: Blob): Promise<SavedPicture> {
+  const drive = await ensureSignedIn({ write: true });
+  const folder = await findImageFolder(drive, true);
+  if (!folder) throw new Error(`Ordner „${ROOT_FOLDER}/${IMAGE_FOLDER}“ konnte nicht angelegt werden.`);
+  const name = imageFileNameFor(recipeFileName);
+  const existing = imagesOfRecipe(await drive.listFiles(folder.id), recipeFileName);
+  const same = existing.find((file) => file.name === name);
+  const file = same
+    ? await drive.updateBlobFile(same.id, jpeg)
+    : await drive.createBlobFile(folder.id, name, jpeg);
+  const others = existing.filter((other) => other.id !== file.id);
+  for (const other of others) await drive.updateMetadata(other.id, { trashed: true });
+  return { file, trashedIds: others.map((other) => other.id) };
+}
+
+/** Moves all pictures of a recipe to the trash; returns their ids. */
+export async function trashRecipeImages(recipeFileName: string): Promise<string[]> {
+  const drive = await ensureSignedIn({ write: true });
+  const pictures = await picturesOf(drive, recipeFileName);
+  for (const picture of pictures) await drive.updateMetadata(picture.id, { trashed: true });
+  return pictures.map((picture) => picture.id);
+}
+
+/** Renames the pictures of a recipe along with it, keeping their extensions. */
+export async function renameRecipeImages(
+  oldRecipeFileName: string,
+  newRecipeFileName: string,
+): Promise<DriveFile[]> {
+  const drive = await ensureSignedIn({ write: true });
+  const renamed: DriveFile[] = [];
+  for (const picture of await picturesOf(drive, oldRecipeFileName)) {
+    const name = renamedImageName(picture.name, newRecipeFileName);
+    renamed.push(await drive.updateMetadata(picture.id, { name }));
+  }
+  return renamed;
+}
+
 /**
  * Overwrites a recipe file with edited text. Refuses if the file changed in Drive since the local copy was
  * synced (e.g. edited on the PC meanwhile), so no change is lost silently.
@@ -113,6 +177,19 @@ export async function saveNewRecipeFile(fileName: string, text: string): Promise
     throw new Error(`In Drive gibt es schon „${fileName}“. Bitte einen anderen Dateinamen wählen.`);
   }
   return drive.createTextFile(folder.id, fileName, text);
+}
+
+export class DriveImageSource implements ImageSource {
+  constructor(private readonly drive: DriveClient) {}
+
+  async listImageFiles(): Promise<RemoteImageFile[]> {
+    const folder = await findImageFolder(this.drive, false);
+    return folder ? this.drive.listFiles(folder.id) : [];
+  }
+
+  readBlob(id: string): Promise<Blob> {
+    return this.drive.readBlob(id);
+  }
 }
 
 export class DriveRecipeSource implements RecipeSource {

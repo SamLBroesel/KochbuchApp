@@ -6,6 +6,7 @@
   let { id }: { id: string } = $props();
 
   const entry = $derived(library.find(id));
+  const imageUrl = $derived(entry ? library.imageUrl(entry.fileName) : undefined);
 </script>
 
 <a class="back" href={routeHref({ name: 'list' })}>← Alle Rezepte</a>
@@ -15,6 +16,7 @@
 {:else if !entry}
   <p class="error">Dieses Rezept gibt es auf diesem Gerät nicht (mehr).</p>
 {:else}
+  {#if imageUrl}<img class="hero" src={imageUrl} alt={entry.title} />{/if}
   <RecipeView recipe={entry.recipe} title={entry.title} warnings={entry.warnings} fileName={entry.fileName}>
     {#if entry.recipe.steps.length > 0}
       <a class="start-cooking" href={routeHref({ name: 'cooking', id })}>Kochen starten</a>
@@ -30,6 +32,15 @@
     min-height: 48px;
     color: var(--accent);
     text-decoration: none;
+  }
+
+  .hero {
+    display: block;
+    width: 100%;
+    max-height: 40vh;
+    margin-top: 0.5rem;
+    object-fit: cover;
+    border-radius: 12px;
   }
 
   .start-cooking {

@@ -1,4 +1,11 @@
-import { fileByNameQuery, filesInFolderQuery, folderQuery, multipartUploadBody } from './driveQuery';
+import {
+  FOLDER_MIME_TYPE,
+  fileByNameQuery,
+  filesInFolderQuery,
+  folderQuery,
+  multipartUploadBlob,
+  multipartUploadBody,
+} from './driveQuery';
 import { grantsWriteAccess, type StoredToken } from './storedToken';
 
 /**
@@ -155,6 +162,43 @@ export class DriveClient {
       },
     );
     return (await response.json()) as DriveFile;
+  }
+
+  async createFolder(name: string, parentId: string): Promise<DriveFile> {
+    const response = await this.request(`${DRIVE_API}/files?fields=${FILE_FIELDS}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, parents: [parentId], mimeType: FOLDER_MIME_TYPE }),
+    });
+    return (await response.json()) as DriveFile;
+  }
+
+  /** Creates a binary file (e.g. a picture) in the folder, name and content in one request. */
+  async createBlobFile(folderId: string, name: string, content: Blob): Promise<DriveFile> {
+    const boundary = `kochbuch-${crypto.randomUUID()}`;
+    const response = await this.request(
+      `${DRIVE_UPLOAD_API}/files?uploadType=multipart&fields=${FILE_FIELDS}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+        body: multipartUploadBlob({ name, parents: [folderId], mimeType: content.type }, content, boundary),
+      },
+    );
+    return (await response.json()) as DriveFile;
+  }
+
+  /** Replaces the content of an existing binary file; name and folder stay. */
+  async updateBlobFile(fileId: string, content: Blob): Promise<DriveFile> {
+    const response = await this.request(
+      `${DRIVE_UPLOAD_API}/files/${encodeURIComponent(fileId)}?uploadType=media&fields=${FILE_FIELDS}`,
+      { method: 'PATCH', headers: { 'Content-Type': content.type }, body: content },
+    );
+    return (await response.json()) as DriveFile;
+  }
+
+  async readBlob(fileId: string): Promise<Blob> {
+    const response = await this.request(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media`);
+    return response.blob();
   }
 
   async getFile(fileId: string): Promise<DriveFile> {
