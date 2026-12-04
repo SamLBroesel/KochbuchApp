@@ -1,7 +1,7 @@
 import { saveNewRecipeFile } from '../lib/drive/driveSession';
-import { importNotes, recipeFileName } from '../lib/import/cookPrompt';
+import { importNotes } from '../lib/import/cookPrompt';
 import { parseRecipe } from '../lib/recipe/parser';
-import { RECIPE_FILE_EXTENSION } from '../lib/recipes/sync';
+import { normalizeRecipeFileName, recipeFileName } from '../lib/recipes/fileName';
 import { library } from './library.svelte';
 import { routeHref } from './routes';
 import { settings } from './settings.svelte';
@@ -25,7 +25,9 @@ class ImportDraft {
   readonly parsed = $derived(parseRecipe(this.cookText));
   readonly notes = $derived(importNotes(this.cookText));
   readonly fileName = $derived(
-    withExtension(this.fileNameInput.trim() || recipeFileName(this.parsed.recipe.metadata.title)),
+    this.fileNameInput.trim()
+      ? normalizeRecipeFileName(this.fileNameInput)
+      : recipeFileName(this.parsed.recipe.metadata.title),
   );
 
   async convert(): Promise<void> {
@@ -81,10 +83,6 @@ class ImportDraft {
     this.error = '';
     this.rounds = 0;
   }
-}
-
-function withExtension(name: string): string {
-  return name.toLowerCase().endsWith(RECIPE_FILE_EXTENSION) ? name : `${name}${RECIPE_FILE_EXTENSION}`;
 }
 
 function message(error: unknown): string {

@@ -6,8 +6,8 @@ import {
   IMPORT_SYSTEM_PROMPT,
   importNotes,
   importRequest,
-  recipeFileName,
   reviewCookText,
+  revisionRequest,
 } from './cookPrompt';
 
 describe('IMPORT_SYSTEM_PROMPT', () => {
@@ -58,6 +58,14 @@ describe('reviewCookText', () => {
   });
 });
 
+describe('revisionRequest', () => {
+  it('wraps the file and adds the instruction', () => {
+    const request = revisionRequest('---\ntitle: X\n---\n\nText.\n', '  für 4 Personen ');
+    expect(request).toContain('<datei>\n---\ntitle: X\n---\n\nText.\n</datei>');
+    expect(request).toContain('Ändere sie so: für 4 Personen\n');
+  });
+});
+
 describe('correctionRequest', () => {
   it('lists the issues', () => {
     expect(correctionRequest(['A', 'B'])).toContain('- A\n- B\n');
@@ -69,16 +77,5 @@ describe('importNotes', () => {
     expect(
       importNotes('---\ntitle: X\n---\n-- Unklar: Menge Zucker\nText\n  -- zweiter Hinweis\n--\n'),
     ).toEqual(['Unklar: Menge Zucker', 'zweiter Hinweis']);
-  });
-});
-
-describe('recipeFileName', () => {
-  it.each([
-    ['Omas Apfelkuchen', 'Omas Apfelkuchen.cook'],
-    ['Pasta: schnell / einfach?', 'Pasta schnell einfach.cook'],
-    [null, 'Neues Rezept.cook'],
-    ['   ', 'Neues Rezept.cook'],
-  ])('%s → %s', (title, name) => {
-    expect(recipeFileName(title)).toBe(name);
   });
 });

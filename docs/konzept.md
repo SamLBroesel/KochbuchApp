@@ -133,7 +133,7 @@ Die App hat zwei Modi: Übersicht zum Finden und Pflegen, Kochmodus zum freihän
 
 - Liste aller Rezepte mit Suche (Titel, Zutat) und Filter nach Tags
 - Detailansicht: Bild, Zutatenliste, Schritte, Portionen umrechnen
-- Bearbeiten (Stift auf jeder Kachel der Übersicht und in der Detailansicht): `.cook`-Text neben der Live-Vorschau, Speichern überschreibt dieselbe Datei in Drive. Wurde die Datei seit dem letzten Abgleich in Drive geändert (z. B. am PC), verweigert die App das Speichern, damit nichts verloren geht. Später (Phase 4) optional ein Formular statt des Textes.
+- Bearbeiten (Stift auf jeder Kachel der Übersicht und in der Detailansicht): `.cook`-Text neben der Live-Vorschau, Speichern überschreibt dieselbe Datei in Drive. Wurde die Datei seit dem letzten Abgleich in Drive geändert (z. B. am PC), verweigert die App das Speichern, damit nichts verloren geht. Statt selbst im Text zu ändern, kann ich die Änderung in Worten beschreiben („Für 4 Personen statt 2“, „Sahne durch Crème fraîche ersetzen“); Claude ändert die Datei, die App prüft sie wie beim Import, und das Ergebnis landet zur Kontrolle im Editor (mit „Rückgängig“). Unten auf der Seite: Datei umbenennen (nie auf einen vorhandenen Namen) und Rezept löschen (die Datei kommt in den Papierkorb von Google Drive, 30 Tage wiederherstellbar). Später (Phase 4) optional ein Formular statt des Textes.
 - Neues Rezept aus Freitext (Seite „+ Rezept“): Text einfügen, Claude wandelt ihn in Cooklang um, ich prüfe und speichere (siehe „Rezept-Import per KI“)
 
 ### Kochmodus

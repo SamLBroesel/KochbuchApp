@@ -49,6 +49,21 @@ export function importRequest(sourceText: string): string {
   return `Wandle dieses Rezept in eine Rezeptdatei um:\n\n${sourceText.trim()}`;
 }
 
+/** Change of an existing file as described by the user; everything else stays as it is. */
+export function revisionRequest(cookText: string, instruction: string): string {
+  return [
+    'Hier ist eine fertige Rezeptdatei:',
+    '',
+    '<datei>',
+    cookText.trim(),
+    '</datei>',
+    '',
+    `Ändere sie so: ${instruction.trim()}`,
+    '',
+    'Ändere nur, was dafür nötig ist; alles andere bleibt wörtlich gleich. Passe abhängige Angaben mit an, z. B. beim Umrechnen auf andere Portionen die Portionenzahl und alle Mengen. Antworte nur mit der vollständigen geänderten Datei.',
+  ].join('\n');
+}
+
 /** Second round: the problems our parser found, to be fixed in a complete new version. */
 export function correctionRequest(issues: readonly string[]): string {
   return [
@@ -87,15 +102,4 @@ export function importNotes(cookText: string): string[] {
     .filter((line) => /^--(?!-)/.test(line))
     .map((line) => line.replace(/^--\s*/, ''))
     .filter((line) => line !== '');
-}
-
-/** "Omas Apfelkuchen.cook" from the title; characters Drive or file systems dislike are dropped. */
-export function recipeFileName(title: string | null): string {
-  const base = (title ?? '')
-    .replace(/[\\/:*?"<>|]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 80)
-    .trim();
-  return `${base || 'Neues Rezept'}.cook`;
 }

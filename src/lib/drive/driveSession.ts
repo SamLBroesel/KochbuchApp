@@ -88,6 +88,23 @@ export async function updateRecipeFile(
   return drive.updateTextFile(fileId, text);
 }
 
+/** Renames a recipe file; refuses if another file in the folder already has that name. */
+export async function renameRecipeFile(fileId: string, newName: string): Promise<DriveFile> {
+  const drive = await ensureSignedIn({ write: true });
+  const folder = await findRecipeFolder(drive);
+  const existing = await drive.findFile(newName, folder.id);
+  if (existing && existing.id !== fileId) {
+    throw new Error(`In Drive gibt es schon „${newName}“. Bitte einen anderen Namen wählen.`);
+  }
+  return drive.updateMetadata(fileId, { name: newName });
+}
+
+/** Moves a recipe file to the Drive trash; it can be restored there for 30 days. */
+export async function trashRecipeFile(fileId: string): Promise<void> {
+  const drive = await ensureSignedIn({ write: true });
+  await drive.updateMetadata(fileId, { trashed: true });
+}
+
 /** Saves a new recipe file into Kochbuch/rezepte. Never overwrites: an existing name is an error. */
 export async function saveNewRecipeFile(fileName: string, text: string): Promise<DriveFile> {
   const drive = await ensureSignedIn({ write: true });

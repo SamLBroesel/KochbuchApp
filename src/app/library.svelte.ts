@@ -77,6 +77,13 @@ class Library {
     this.entries = buildCatalog(await this.store.loadAll());
   }
 
+  /** Forgets a recipe deleted in Drive, without waiting for the next sync. */
+  async removeLocal(id: string): Promise<void> {
+    if (!this.store) return;
+    await this.store.remove(id);
+    this.entries = buildCatalog(await this.store.loadAll());
+  }
+
   find(id: string): CatalogEntry | undefined {
     return this.entries.find((entry) => entry.id === id);
   }

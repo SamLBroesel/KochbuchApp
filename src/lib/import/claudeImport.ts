@@ -5,20 +5,21 @@ import {
   IMPORT_SYSTEM_PROMPT,
   importRequest,
   reviewCookText,
+  revisionRequest,
 } from './cookPrompt';
 import { FALLBACK_MODELS } from './models';
 
 /**
- * Converts a recipe in free text into a .cook file via the Claude API, called straight from the browser with
+ * Converts a recipe in free text into a .cook file, or changes an existing one as described, via the Claude
+ * API. Called straight from the browser with
  * the user's own API key (stored only on the device, never logged). If our parser finds problems in the
  * reply, the model gets one round to fix them. The SDK is loaded on demand, so it never slows down the
  * start of the app or cooking mode.
  */
 
-export interface ImportOptions {
+export interface ClaudeOptions {
   apiKey: string;
   model: string;
-  sourceText: string;
   onProgress?: (status: string) => void;
 }
 
@@ -30,15 +31,29 @@ export interface ImportResult {
   rounds: number;
 }
 
-export async function convertRecipe(options: ImportOptions): Promise<ImportResult> {
+export function convertRecipe(options: ClaudeOptions & { sourceText: string }): Promise<ImportResult> {
+  return runWithReview(options, importRequest(options.sourceText), 'Claude wandelt das Rezept um …');
+}
+
+/** Applies a described change ("für 4 Personen", "Sahne durch Crème fraîche ersetzen") to a .cook file. */
+export function reviseRecipe(
+  options: ClaudeOptions & { cookText: string; instruction: string },
+): Promise<ImportResult> {
+  return runWithReview(
+    options,
+    revisionRequest(options.cookText, options.instruction),
+    'Claude ändert das Rezept …',
+  );
+}
+
+/** One request; if our parser finds problems in the reply, one correction round. */
+async function runWithReview(options: ClaudeOptions, request: string, status: string): Promise<ImportResult> {
   const { default: AnthropicClient } = await import('@anthropic-ai/sdk');
   const client = new AnthropicClient({ apiKey: options.apiKey, dangerouslyAllowBrowser: true });
-  const messages: Anthropic.Beta.BetaMessageParam[] = [
-    { role: 'user', content: importRequest(options.sourceText) },
-  ];
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: request }];
 
   try {
-    options.onProgress?.('Claude wandelt das Rezept um …');
+    options.onProgress?.(status);
     let reply = await ask(client, options.model, messages);
     let cookText = extractCookText(replyText(reply));
     let issues = reviewCookText(cookText);

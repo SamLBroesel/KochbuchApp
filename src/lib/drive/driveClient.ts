@@ -173,6 +173,15 @@ export class DriveClient {
     return (await response.json()) as DriveFile;
   }
 
+  /** Changes metadata such as the name, or moves the file to the trash ({ trashed: true }). */
+  async updateMetadata(fileId: string, metadata: { name?: string; trashed?: boolean }): Promise<DriveFile> {
+    const response = await this.request(
+      `${DRIVE_API}/files/${encodeURIComponent(fileId)}?fields=${FILE_FIELDS}`,
+      { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(metadata) },
+    );
+    return (await response.json()) as DriveFile;
+  }
+
   async readText(fileId: string): Promise<string> {
     const response = await this.request(`${DRIVE_API}/files/${encodeURIComponent(fileId)}?alt=media`);
     return response.text();
