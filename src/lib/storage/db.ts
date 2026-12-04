@@ -1,7 +1,7 @@
 /**
  * Minimal promise wrapper around IndexedDB. IndexedDB is the local cache; Google Drive stays the source of truth.
  */
-export const DB_NAME = 'kochbuch';
+export const DB_NAME = 'stirwise';
 const DB_VERSION = 3;
 
 export const STORES = {

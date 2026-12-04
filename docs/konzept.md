@@ -4,7 +4,7 @@ Dec 3, 2026 · @André
 
 ## Ziel und Rahmenbedingungen
 
-**Name und Marke:** Die App heißt Stirwise (Claims: „Cook smart. Eat happy.“ und „Your kitchen buddy.“, Markenfarbe #F2A93B). Logo, Favicons und App-Icons stammen aus dem Brand-Kit und liegen in `public/favicons/`, `public/app-icons/` und als Komponente `src/views/Logo.svelte`. Bewusst beim alten Namen bleiben: der Drive-Ordner `Kochbuch/` (dort liegen die Rezepte), die Namen des lokalen Speichers (IndexedDB `kochbuch`, `kochbuch.*` im localStorage, Cache `kochbuch-models-v1`), damit Rezepte, Schlüssel und Anmeldungen auf den Geräten erhalten bleiben, und das Aktivierungswort „Hey Koch“, weil das deutsche Sprachmodell „Stirwise“ nicht erkennt. In der App: Logo und Name in der Kopfzeile, „Cook smart. Eat happy.“ daneben (auf schmalen Bildschirmen ausgeblendet), „Meet Stirwise. Your kitchen buddy.“ als Begrüßung, solange noch keine Rezepte auf dem Gerät sind.
+**Name und Marke:** Die App heißt Stirwise (Claims: „Cook smart. Eat happy.“ und „Your kitchen buddy.“, Markenfarbe #F2A93B). Logo, Favicons und App-Icons stammen aus dem Brand-Kit und liegen in `public/favicons/`, `public/app-icons/` und als Komponente `src/views/Logo.svelte`. Der Drive-Ordner heißt `Stirwise/`, der lokale Speicher `stirwise` (IndexedDB), `stirwise.*` (localStorage) und `stirwise-models-v1` (Cache für das Sprachmodell); Reste des früheren Namens „Stirwise“ räumt die App beim Start einmal weg. Beim alten Namen bleibt nur das Aktivierungswort „Hey Koch“, weil das deutsche Sprachmodell „Stirwise“ nicht erkennt. In der App: Logo und Name in der Kopfzeile, „Cook smart. Eat happy.“ daneben (auf schmalen Bildschirmen ausgeblendet), „Meet Stirwise. Your kitchen buddy.“ als Begrüßung, solange noch keine Rezepte auf dem Gerät sind.
 
 Eine Web-App verwaltet meine Rezepte und führt mich am Android-Tablet freihändig durchs Kochen: Schritte werden vorgelesen, per Sprache weitergeschaltet, Timer laufen im Hintergrund, Nachfragen beantwortet die App.
 
@@ -30,7 +30,7 @@ Die App ist eine PWA ohne eigenen Server: GitHub Pages liefert sie aus, Google D
 
 Das Tablet arbeitet aus dem lokalen Cache. Fällt das WLAN beim Kochen aus, laufen Kochmodus, Timer und feste Sprachbefehle weiter; nur Nachfragen und Synchronisation pausieren.
 
-**Abgleich mit Drive:** Ein neues Google-Zugriffstoken gibt es nur über das Anmelde-Popup, und Browser blockieren Popups ohne Antippen. Deshalb gleicht die App still im Hintergrund ab (beim Start, wenn das Netz zurückkommt, beim Zurückkehren in die App; höchstens alle 10 Minuten), solange das Token der letzten Anmeldung noch gilt (eine Stunde). Das Token liegt dafür mit Ablaufzeit und erteilten Berechtigungen im lokalen Speicher des Geräts und verfällt von selbst. Die App fragt vollen Drive-Zugriff an (`drive`), weil sie importierte Rezepte in den vorhandenen Ordner `Kochbuch/rezepte/` schreibt; ein älteres Nur-Lese-Token reicht weiter zum Abgleichen, beim ersten Speichern fragt die App dann neu. Fehler beim stillen Abgleich bleiben unsichtbar, der Cache gilt weiter. Ist der letzte Abgleich älter als einen Tag, hebt die Rezeptliste das hervor; ein Tipp auf „Mit Drive abgleichen“ genügt (bei bestehender Zustimmung schließt sich das Popup sofort).
+**Abgleich mit Drive:** Ein neues Google-Zugriffstoken gibt es nur über das Anmelde-Popup, und Browser blockieren Popups ohne Antippen. Deshalb gleicht die App still im Hintergrund ab (beim Start, wenn das Netz zurückkommt, beim Zurückkehren in die App; höchstens alle 10 Minuten), solange das Token der letzten Anmeldung noch gilt (eine Stunde). Das Token liegt dafür mit Ablaufzeit und erteilten Berechtigungen im lokalen Speicher des Geräts und verfällt von selbst. Die App fragt vollen Drive-Zugriff an (`drive`), weil sie importierte Rezepte in den vorhandenen Ordner `Stirwise/rezepte/` schreibt; ein älteres Nur-Lese-Token reicht weiter zum Abgleichen, beim ersten Speichern fragt die App dann neu. Fehler beim stillen Abgleich bleiben unsichtbar, der Cache gilt weiter. Ist der letzte Abgleich älter als einen Tag, hebt die Rezeptliste das hervor; ein Tipp auf „Mit Drive abgleichen“ genügt (bei bestehender Zustimmung schließt sich das Popup sofort).
 
 **Technikentscheidung**
 
@@ -96,7 +96,7 @@ Ist die Soße zu dünn, ohne Deckel ~Einkochen{10-15%Minuten} einkochen lassen. 
 **Ordnerstruktur in Google Drive**
 
 ```
-Kochbuch/
+Stirwise/
 ├── rezepte/
 │   ├── Spaghetti Bolognese.cook
 │   └── Gulasch.cook
@@ -231,7 +231,7 @@ Läuft beim Kochen Musik über Spotify auf einem anderen Gerät (Echo, Spotify-C
 2. **Umwandeln:** Claude bekommt die Formatregeln (wie unter „Datenformat“) und das Rindergulasch als Beispiel, liefert nur die Datei zurück. Unklares hält Claude als Kommentarzeile `-- Unklar: …` fest; die App zeigt diese Hinweise an.
 3. **Selbstprüfung:** Der Parser der App liest das Ergebnis. Meldet er Fehler (oder ist keine Zutat markiert), bekommt Claude die Meldungen einmal zurück und korrigiert.
 4. **Vorschau und Korrektur:** links der `.cook`-Text zum Bearbeiten, rechts die Vorschau wie in der Detailansicht; jede Änderung wird sofort neu geprüft.
-5. **Speichern:** als neue Datei in `Kochbuch/rezepte/` (Name aus dem Titel, änderbar; vorhandene Dateien werden nie überschrieben) und sofort im lokalen Cache.
+5. **Speichern:** als neue Datei in `Stirwise/rezepte/` (Name aus dem Titel, änderbar; vorhandene Dateien werden nie überschrieben) und sofort im lokalen Cache.
 
 Technik: Claude API direkt aus dem Browser mit dem offiziellen SDK (nur auf der Import-Seite nachgeladen), Modell einstellbar (voreingestellt Claude Opus 5.5, mittlerer Denkaufwand), API-Schlüssel nur lokal in IndexedDB. Ein Rezept kostet geschätzt wenige Cent. Ein Bild pro Rezept fügt man nach dem Speichern auf der Bearbeiten-Seite hinzu.
 

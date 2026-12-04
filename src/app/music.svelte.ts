@@ -22,11 +22,11 @@ import { voice } from './voice.svelte';
  * the Spotify Web API. Optional: without a connection, or offline, nothing changes and cooking works as before.
  */
 
-const TOKENS_KEY = 'kochbuch.spotify';
-const CLIENT_ID_KEY = 'kochbuch.spotifyClientId';
-const LEVEL_KEY = 'kochbuch.spotifyDuckLevel';
+const TOKENS_KEY = 'stirwise.spotify';
+const CLIENT_ID_KEY = 'stirwise.spotifyClientId';
+const LEVEL_KEY = 'stirwise.spotifyDuckLevel';
 /** Sign-in in progress; localStorage, because on Android the redirect may come back in another tab. */
-const PENDING_KEY = 'kochbuch.spotifyPending';
+const PENDING_KEY = 'stirwise.spotifyPending';
 
 export const DEFAULT_DUCK_LEVEL = 25;
 const POLL_MS = 250;

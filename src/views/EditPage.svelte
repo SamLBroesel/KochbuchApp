@@ -138,7 +138,7 @@
   <p class="error">Dieses Rezept gibt es auf diesem Gerät nicht (mehr).</p>
 {:else}
   <h1>Bearbeiten: {entry.title}</h1>
-  <p class="muted">Datei in Drive: Kochbuch/rezepte/{entry.fileName}</p>
+  <p class="muted">Datei in Drive: Stirwise/rezepte/{entry.fileName}</p>
 
   <ImagePicker fileName={entry.fileName} title={entry.title} {online} />
 

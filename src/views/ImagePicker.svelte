@@ -10,7 +10,7 @@
   /**
    * The picture of a recipe: paste it (button or Ctrl+V), upload a file or take a photo, load it from a web
    * address, or search openly licensed pictures. A new picture is shown first and only saved to
-   * Kochbuch/bilder in Drive on "Bild speichern".
+   * Stirwise/bilder in Drive on "Bild speichern".
    */
 
   let { fileName, title, online }: { fileName: string; title: string; online: boolean } = $props();
@@ -120,7 +120,7 @@
       URL.revokeObjectURL(chosen.url);
       candidate = null;
       hits = null;
-      info = `Gespeichert als Kochbuch/bilder/${saved.file.name}.`;
+      info = `Gespeichert als Stirwise/bilder/${saved.file.name}.`;
     });
   }
 
@@ -164,7 +164,7 @@
         </div>
       {:else if !currentUrl}
         <p class="muted">
-          Noch kein Bild. Wird gespeichert als Kochbuch/bilder/{imageFileNameFor(fileName)}.
+          Noch kein Bild. Wird gespeichert als Stirwise/bilder/{imageFileNameFor(fileName)}.
         </p>
       {/if}
 

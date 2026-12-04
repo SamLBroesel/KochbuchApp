@@ -16,7 +16,7 @@ export interface RemoteImageFile {
   modifiedTime: string;
 }
 
-/** Where pictures come from; implemented by Google Drive ("Kochbuch/bilder"), faked in tests. */
+/** Where pictures come from; implemented by Google Drive ("Stirwise/bilder"), faked in tests. */
 export interface ImageSource {
   /** Files in the picture folder; empty if the folder does not exist yet. */
   listImageFiles(): Promise<RemoteImageFile[]>;

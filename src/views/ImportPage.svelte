@@ -70,7 +70,7 @@
     <RecipeEditor bind:text={draft.cookText} fileName={draft.fileName} />
 
     <div class="save">
-      <label for="file-name">Dateiname in Drive (Kochbuch/rezepte/)</label>
+      <label for="file-name">Dateiname in Drive (Stirwise/rezepte/)</label>
       <input id="file-name" bind:value={draft.fileNameInput} placeholder={draft.fileName} />
       <div class="actions">
         <button

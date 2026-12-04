@@ -1,6 +1,6 @@
 /**
- * One picture per recipe, found by name: "Kochbuch/bilder/Rindergulasch.jpg" belongs to
- * "Kochbuch/rezepte/Rindergulasch.cook". The recipe file stays untouched; renaming or deleting a recipe in the
+ * One picture per recipe, found by name: "Stirwise/bilder/Rindergulasch.jpg" belongs to
+ * "Stirwise/rezepte/Rindergulasch.cook". The recipe file stays untouched; renaming or deleting a recipe in the
  * app takes its picture along. The app always saves JPEG; pictures put there on the PC may also be PNG or WebP.
  */
 

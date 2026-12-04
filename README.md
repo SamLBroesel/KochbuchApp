@@ -53,7 +53,7 @@ Mikrofon und Service Worker brauchen HTTPS oder `localhost`:
 | ----------------------------------------------------------------------------------- | ----------- |
 | App über GitHub Pages installierbar, startet offline                                | –           |
 | Anmeldung bei Google, Häufigkeit der Neuanmeldung über eine Woche beobachten        | Drive       |
-| Mit `drive.file` eine am PC angelegte Datei in `Kochbuch/rezepte/` sehen?           | Drive       |
+| Mit `drive.file` eine am PC angelegte Datei in `Stirwise/rezepte/` sehen?           | Drive       |
 | Datei lesen, offline aus dem Cache erneut anzeigen                                  | Drive       |
 | „Weiter“ per Sprache, auch mit laufender Dunstabzugshaube                           | Sprache     |
 | „Hey Koch“ mit Vosk: Trefferquote, Fehlauslösungen, Akku und Wärme über eine Stunde | Sprache     |

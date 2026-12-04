@@ -9,8 +9,8 @@ import {
 
 describe('folderQuery', () => {
   it('finds a top-level folder by name', () => {
-    expect(folderQuery('Kochbuch')).toBe(
-      "name = 'Kochbuch' and mimeType = 'application/vnd.google-apps.folder' and trashed = false",
+    expect(folderQuery('Stirwise')).toBe(
+      "name = 'Stirwise' and mimeType = 'application/vnd.google-apps.folder' and trashed = false",
     );
   });
 

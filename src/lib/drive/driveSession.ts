@@ -10,10 +10,10 @@ import { parseStoredToken, SCOPE_FULL, serializeToken } from './storedToken';
  * Read-only tokens from before keep working for syncing until they expire.
  */
 
-const ROOT_FOLDER = 'Kochbuch';
+const ROOT_FOLDER = 'Stirwise';
 const RECIPE_FOLDER = 'rezepte';
 const IMAGE_FOLDER = 'bilder';
-const TOKEN_KEY = 'kochbuch.driveToken';
+const TOKEN_KEY = 'stirwise.driveToken';
 
 let client: DriveClient | null = null;
 
@@ -72,7 +72,7 @@ async function findRecipeFolder(drive: DriveClient): Promise<DriveFile> {
   return recipes;
 }
 
-/** Kochbuch/bilder; created on the first saved picture. Null if it does not exist and `create` is false. */
+/** Stirwise/bilder; created on the first saved picture. Null if it does not exist and `create` is false. */
 async function findImageFolder(drive: DriveClient, create: boolean): Promise<DriveFile | null> {
   const root = await drive.findFolder(ROOT_FOLDER);
   if (!root) throw new Error(`Ordner „${ROOT_FOLDER}“ in Google Drive nicht gefunden.`);
@@ -93,7 +93,7 @@ export interface SavedPicture {
 }
 
 /**
- * Saves the picture of a recipe as Kochbuch/bilder/<recipe name>.jpg, replacing an existing one.
+ * Saves the picture of a recipe as Stirwise/bilder/<recipe name>.jpg, replacing an existing one.
  * Pictures of the same recipe with another extension go to the trash, so exactly one remains.
  */
 export async function saveRecipeImage(recipeFileName: string, jpeg: Blob): Promise<SavedPicture> {
@@ -169,7 +169,7 @@ export async function trashRecipeFile(fileId: string): Promise<void> {
   await drive.updateMetadata(fileId, { trashed: true });
 }
 
-/** Saves a new recipe file into Kochbuch/rezepte. Never overwrites: an existing name is an error. */
+/** Saves a new recipe file into Stirwise/rezepte. Never overwrites: an existing name is an error. */
 export async function saveNewRecipeFile(fileName: string, text: string): Promise<DriveFile> {
   const drive = await ensureSignedIn({ write: true });
   const folder = await findRecipeFolder(drive);

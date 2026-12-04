@@ -11,7 +11,7 @@ export interface StoredToken {
   scope: string;
 }
 
-/** Full Drive access: needed to save new recipes into the existing "Kochbuch/rezepte" folder. */
+/** Full Drive access: needed to save new recipes into the existing "Stirwise/rezepte" folder. */
 export const SCOPE_FULL = 'https://www.googleapis.com/auth/drive';
 
 export function grantsWriteAccess(scope: string): boolean {

@@ -74,7 +74,7 @@
     <p class="hello">Meet Stirwise. Your kitchen buddy.</p>
     <p class="empty">
       Noch keine Rezepte auf diesem Gerät. „Mit Drive abgleichen“ lädt die Rezepte aus
-      <code>Kochbuch/rezepte/</code>, „+ Rezept“ legt ein neues an.
+      <code>Stirwise/rezepte/</code>, „+ Rezept“ legt ein neues an.
     </p>
   </div>
 {:else if visible.length === 0}

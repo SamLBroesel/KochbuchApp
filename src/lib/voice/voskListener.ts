@@ -10,7 +10,7 @@ import type { KaldiRecognizer, Model } from 'vosk-browser';
  */
 
 const MODEL_PATH = 'models/vosk-model-small-de.tar.gz';
-const MODEL_CACHE = 'kochbuch-models-v1';
+const MODEL_CACHE = 'stirwise-models-v1';
 
 async function cachedModelObjectUrl(): Promise<string> {
   const modelUrl = new URL(MODEL_PATH, document.baseURI).href;

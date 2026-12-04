@@ -58,15 +58,15 @@
   function listRecipes(): Promise<void> {
     return run(async () => {
       if (!client) return;
-      const root = await client.findFolder('Kochbuch');
+      const root = await client.findFolder('Stirwise');
       if (!root) {
-        status = 'Ordner „Kochbuch“ nicht gefunden (oder mit dieser Berechtigung nicht sichtbar).';
+        status = 'Ordner „Stirwise“ nicht gefunden (oder mit dieser Berechtigung nicht sichtbar).';
         files = [];
         return;
       }
       const recipes = await client.findFolder('rezepte', root.id);
       files = recipes ? await client.listFiles(recipes.id) : [];
-      status = `${files.length} Datei(en) in Kochbuch/rezepte gefunden.`;
+      status = `${files.length} Datei(en) in Stirwise/rezepte gefunden.`;
     });
   }
 

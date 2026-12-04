@@ -2,7 +2,7 @@
 
 Private Web-App (PWA) für einen einzigen Nutzer. Sie verwaltet Kochrezepte und führt am Android-Tablet per Sprache durchs Kochen: Schritte vorlesen, per Sprachbefehl weiterschalten, Timer im Hintergrund, Nachfragen über die Claude API.
 
-**Name und Marke:** Die App heißt Stirwise (Claims: „Cook smart. Eat happy.“ und „Your kitchen buddy.“, Markenfarbe #F2A93B). Logo, Favicons und App-Icons stammen aus dem Brand-Kit und liegen in `public/favicons/`, `public/app-icons/` und als Komponente `src/views/Logo.svelte`. Bewusst beim alten Namen bleiben: der Drive-Ordner `Kochbuch/` (dort liegen die Rezepte), die Namen des lokalen Speichers (IndexedDB `kochbuch`, `kochbuch.*` im localStorage, Cache `kochbuch-models-v1`), damit Rezepte, Schlüssel und Anmeldungen auf den Geräten erhalten bleiben, und das Aktivierungswort „Hey Koch“, weil das deutsche Sprachmodell „Stirwise“ nicht erkennt.
+**Name und Marke:** Die App heißt Stirwise (Claims: „Cook smart. Eat happy.“ und „Your kitchen buddy.“, Markenfarbe #F2A93B). Logo, Favicons und App-Icons stammen aus dem Brand-Kit und liegen in `public/favicons/`, `public/app-icons/` und als Komponente `src/views/Logo.svelte`. Der Drive-Ordner heißt `Stirwise/`, der lokale Speicher `stirwise` (IndexedDB), `stirwise.*` (localStorage) und `stirwise-models-v1` (Cache für das Sprachmodell); Reste des früheren Namens „Stirwise“ räumt die App beim Start einmal weg. Beim alten Namen bleibt nur das Aktivierungswort „Hey Koch“, weil das deutsche Sprachmodell „Stirwise“ nicht erkennt.
 
 Das vollständige Konzept steht in `docs/konzept.md`. Bei Unklarheiten zuerst dort nachsehen. Weicht die Umsetzung bewusst davon ab, das Konzept im selben Zug anpassen.
 
@@ -20,7 +20,7 @@ Das vollständige Konzept steht in `docs/konzept.md`. Bei Unklarheiten zuerst do
 | Sprache, Build | TypeScript (strict), Vite                                                                      |
 | UI             | Svelte                                                                                         |
 | Offline        | Service Worker (App-Dateien), IndexedDB (Rezepte, Einstellungen)                               |
-| Rezeptablage   | Google Drive, Ordner `Kochbuch/`, Zugriff über Google Identity Services + Drive API im Browser |
+| Rezeptablage   | Google Drive, Ordner `Stirwise/`, Zugriff über Google Identity Services + Drive API im Browser |
 | Spracheingabe  | Aktivierungswort „Hey Koch“ und feste Befehle lokal mit Vosk (`vosk-browser`, deutsches Modell); Web Speech API (`de-DE`) nur im Prototyp, für freie Nachfragen offen (Phase 4) |
 | Sprachausgabe  | Web Speech API `speechSynthesis`, deutsche Stimme                                              |
 | Nachfragen     | Claude API, direkter Aufruf aus dem Browser                                                    |
@@ -43,7 +43,7 @@ Vor jedem Commit müssen `npm run check` und `npm run test` grün sein.
 
 ## Datenformat: Cooklang mit eigenen Erweiterungen
 
-Jedes Rezept ist eine `.cook`-Datei in `Kochbuch/rezepte/`. Bilder liegen in `Kochbuch/bilder/`, eins pro Rezept, zugeordnet über den Namen (`Gulasch.jpg` zu `Gulasch.cook`). Der Parser wird selbst geschrieben (oder eine Bibliothek erweitert), weil wir Erweiterungen brauchen, die Standard-Cooklang nicht kennt. Das Format ist noch nicht endgültig: Ergeben sich in Phase 3 neue Anforderungen, Regeln hier und in `docs/konzept.md` anpassen, solange noch keine Bestandsrezepte migriert sind. Der Parser ist der wichtigste testbare Kern: jede Regel unten bekommt Unit-Tests, `docs/beispiele/Rindergulasch.cook` dient als Referenzrezept.
+Jedes Rezept ist eine `.cook`-Datei in `Stirwise/rezepte/`. Bilder liegen in `Stirwise/bilder/`, eins pro Rezept, zugeordnet über den Namen (`Gulasch.jpg` zu `Gulasch.cook`). Der Parser wird selbst geschrieben (oder eine Bibliothek erweitert), weil wir Erweiterungen brauchen, die Standard-Cooklang nicht kennt. Das Format ist noch nicht endgültig: Ergeben sich in Phase 3 neue Anforderungen, Regeln hier und in `docs/konzept.md` anpassen, solange noch keine Bestandsrezepte migriert sind. Der Parser ist der wichtigste testbare Kern: jede Regel unten bekommt Unit-Tests, `docs/beispiele/Rindergulasch.cook` dient als Referenzrezept.
 
 | Regel                       | Schreibweise                                                         | Verhalten der App                                                          |
 | --------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
