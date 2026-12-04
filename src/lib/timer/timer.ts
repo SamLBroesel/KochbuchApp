@@ -19,6 +19,8 @@ export interface CookingTimer {
   rangeEndsAt: number | null;
   /** When the expiry was announced; prevents ringing again after a reload. */
   announcedAt: number | null;
+  /** Set while paused: the remaining time is frozen at `endsAt - pausedAt`. Missing in timers stored before pausing existed. */
+  pausedAt?: number | null;
 }
 
 export interface StartTimerInput {
@@ -56,12 +58,34 @@ export function startTimer(input: StartTimerInput): CookingTimer {
   };
 }
 
+export function isPaused(timer: CookingTimer): boolean {
+  return timer.pausedAt != null;
+}
+
 export function remainingMs(timer: CookingTimer, now: number): number {
-  return Math.max(0, timer.endsAt - now);
+  return Math.max(0, timer.endsAt - (timer.pausedAt ?? now));
 }
 
 export function isExpired(timer: CookingTimer, now: number): boolean {
-  return now >= timer.endsAt;
+  return !isPaused(timer) && now >= timer.endsAt;
+}
+
+/** Freezes the remaining time. Expired or already paused timers stay unchanged. */
+export function pauseTimer(timer: CookingTimer, now: number): CookingTimer {
+  if (isPaused(timer) || isExpired(timer, now)) return timer;
+  return { ...timer, pausedAt: now };
+}
+
+/** Continues a paused timer: end time (and range end) move by the time spent paused. */
+export function resumeTimer(timer: CookingTimer, now: number): CookingTimer {
+  if (timer.pausedAt == null) return timer;
+  const paused = Math.max(0, now - timer.pausedAt);
+  return {
+    ...timer,
+    endsAt: timer.endsAt + paused,
+    rangeEndsAt: timer.rangeEndsAt === null ? null : timer.rangeEndsAt + paused,
+    pausedAt: null,
+  };
 }
 
 /** Expired timers whose expiry has not been announced yet, earliest first. */

@@ -1,6 +1,12 @@
 import { ringAlarm } from '../lib/alarm';
 import { openDatabase } from '../lib/storage/db';
-import { expiryAnnouncement, timersToAnnounce, type CookingTimer } from '../lib/timer/timer';
+import {
+  expiryAnnouncement,
+  pauseTimer,
+  resumeTimer,
+  timersToAnnounce,
+  type CookingTimer,
+} from '../lib/timer/timer';
 import { TimerStore } from '../lib/timer/timerStore';
 import { SpeechController } from '../lib/voice/speech';
 
@@ -54,6 +60,19 @@ class Timers {
     // Removing a timer that has rung also stops its alarm.
     if (removed && removed.announcedAt !== null) this.silence();
     await this.store?.remove(id);
+  }
+
+  /** Pauses a running timer or continues a paused one. */
+  async togglePause(id: string): Promise<void> {
+    const now = Date.now();
+    const timer = this.list.find((item) => item.id === id);
+    if (!timer) return;
+    const changed = timer.pausedAt != null ? resumeTimer(timer, now) : pauseTimer(timer, now);
+    if (changed === timer) return;
+    this.list = this.list
+      .map((item) => (item.id === id ? changed : item))
+      .sort((a, b) => a.endsAt - b.endsAt);
+    await this.persist(changed);
   }
 
   silence(): void {

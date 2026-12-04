@@ -3,7 +3,10 @@ import {
   expiryAnnouncement,
   formatRemaining,
   isExpired,
+  isPaused,
+  pauseTimer,
   remainingMs,
+  resumeTimer,
   startTimer,
   timersToAnnounce,
 } from './timer';
@@ -128,5 +131,37 @@ describe('expiryAnnouncement', () => {
     expect(expiryAnnouncement(startTimer({ id: 't', name: 'Ofen', durationMs: MINUTE, now: 0 }))).toBe(
       'Ofen ist fertig.',
     );
+  });
+});
+
+describe('pauseTimer / resumeTimer', () => {
+  const running = startTimer({
+    id: 't',
+    name: 'Nudeln',
+    durationMs: 10 * MINUTE,
+    maxDurationMs: 12 * MINUTE,
+    now: 0,
+  });
+
+  it('freezes the remaining time while paused', () => {
+    const paused = pauseTimer(running, 4 * MINUTE);
+    expect(isPaused(paused)).toBe(true);
+    expect(remainingMs(paused, 4 * MINUTE)).toBe(6 * MINUTE);
+    expect(remainingMs(paused, 60 * MINUTE)).toBe(6 * MINUTE);
+    expect(isExpired(paused, 60 * MINUTE)).toBe(false);
+    expect(timersToAnnounce([paused], 60 * MINUTE)).toEqual([]);
+  });
+
+  it('moves the end time by the paused duration on resume', () => {
+    const resumed = resumeTimer(pauseTimer(running, 4 * MINUTE), 9 * MINUTE);
+    expect(isPaused(resumed)).toBe(false);
+    expect(resumed.endsAt).toBe(15 * MINUTE);
+    expect(resumed.rangeEndsAt).toBe(17 * MINUTE);
+    expect(remainingMs(resumed, 9 * MINUTE)).toBe(6 * MINUTE);
+  });
+
+  it('leaves expired and running timers alone', () => {
+    expect(pauseTimer(running, 10 * MINUTE)).toBe(running);
+    expect(resumeTimer(running, 5 * MINUTE)).toBe(running);
   });
 });

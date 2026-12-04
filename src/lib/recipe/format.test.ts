@@ -35,6 +35,12 @@ describe('formatTimerDuration', () => {
     const timer = { name: 'Schmoren', amount: numeric('2-2.5'), unit: 'Stunden', minMs: 0, maxMs: 0 };
     expect(formatTimerDuration(timer)).toBe('2–2,5 Stunden');
   });
+
+  it('abbreviates the unit on request', () => {
+    const timer = { name: 'Schmoren', amount: numeric('10-15'), unit: 'Minuten', minMs: 0, maxMs: 0 };
+    expect(formatTimerDuration(timer, true)).toBe('10–15 Min.');
+    expect(formatTimerDuration({ ...timer, unit: 'Tage' }, true)).toBe('10–15 Tage');
+  });
 });
 
 describe('formatServings', () => {

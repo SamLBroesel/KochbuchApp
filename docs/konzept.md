@@ -139,7 +139,7 @@ Die App hat zwei Modi: Übersicht zum Finden und Pflegen, Kochmodus zum freihän
 ### Kochmodus
 
 - Vollbild, ein Schritt pro Bildschirm, große Schrift, lesbar aus ca. 1,5 m
-- Unter dem Schritt die Zutaten genau dieses Schritts mit Mengen für die gewählte Portionenzahl
+- Die Zutaten genau dieses Schritts mit Mengen für die gewählte Portionenzahl stehen links oben, darunter die angebotenen Timer (einzeilig, ▶ startet, ⊘ lehnt ab). Rechts stehen Schritt-Titel, Schritttext und Tipps. Ist der Text länger, scrollt nur die rechte Seite; die Zutaten bleiben sichtbar. Im Hochformat stehen die Zutaten über dem Text und bleiben beim Scrollen oben angeheftet.
 - Fortschritt oben („Schritt 4 von 9“), Wischen als Ersatz für Sprache
 - Display bleibt an, solange der Kochmodus aktiv ist
 - Vor dem Start optional „Mise en place“: alle Zutaten als Liste zum Abhaken
@@ -150,7 +150,7 @@ Timer laufen im Hintergrund und blockieren nie das Weiterschalten.
 
 1. Enthält ein Schritt eine Zeitangabe, fragt die App beim Vorlesen: „Timer für die Sauce, 45 Minuten, starten?“
 2. „Ja“ startet ihn. Ich kann sofort mit „Weiter“ zum nächsten Schritt.
-3. Eine Leiste oben zeigt alle laufenden Timer mit Namen und Restzeit, mehrere parallel.
+3. Eine einzeilige Leiste oben zeigt alle laufenden Timer mit Namen und Restzeit, mehrere parallel (passen sie nicht, scrollt die Leiste seitlich). Jeder Timer hat Player-Symbole: ⏸ hält an, ▶ setzt fort, ⏹ stoppt und entfernt ihn. Ein angehaltener Timer speichert den Zeitpunkt des Anhaltens; beim Fortsetzen verschiebt sich die Endzeit um die Pause.
 4. Läuft ein Timer ab: Tonfolge, direkt danach die Ansage „Die Sauce ist fertig, aus Schritt 3“, dann die Tonfolge noch einmal; danach endet der Alarm von selbst. „Alarm aus“ bricht ihn vorher ab. Der abgelaufene Timer bleibt in der Timer-Leiste sichtbar markiert, bis ich ihn entferne. Antippen springt zum Schritt.
 5. Freie Timer per Sprache: „Stell einen Timer für 5 Minuten, Ofen“.
 

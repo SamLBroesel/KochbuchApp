@@ -1,11 +1,12 @@
 <script lang="ts">
   import { cookingFocus } from '../app/cookingFocus.svelte';
   import { timers } from '../app/timers.svelte';
-  import { formatRemaining, isExpired, remainingMs, type CookingTimer } from '../lib/timer/timer';
+  import { formatRemaining, isExpired, isPaused, remainingMs, type CookingTimer } from '../lib/timer/timer';
+  import Icon from './Icon.svelte';
 
   /**
-   * All timers with name and remaining time. Expired ones stay highlighted until removed;
-   * tapping a timer jumps to its step in cooking mode.
+   * All timers in one row with name and remaining time. Expired ones stay highlighted until removed;
+   * tapping a timer jumps to its step in cooking mode. Pause/continue and stop use player symbols.
    */
   let { large = false, currentRecipeId = null }: { large?: boolean; currentRecipeId?: string | null } =
     $props();
@@ -34,18 +35,31 @@
       <button class="alarm-off" onclick={() => timers.silence()}>Alarm aus</button>
     {/if}
     {#each timers.list as timer (timer.id)}
-      <div class="timer-chip" class:expired={isExpired(timer, timers.now)}>
+      {@const expired = isExpired(timer, timers.now)}
+      {@const paused = isPaused(timer)}
+      <div class="timer-chip" class:expired class:paused>
         <button class="open" onclick={() => open(timer)} disabled={timer.stepIndex === null}>
           <span class="name">{timer.name}</span>
           {#if origin(timer)}<span class="step">{origin(timer)}</span>{/if}
           <span class="time">{status(timer)}</span>
         </button>
+        {#if !expired}
+          <button
+            class="icon-action"
+            onclick={() => timers.togglePause(timer.id)}
+            aria-label={paused ? `Timer ${timer.name} fortsetzen` : `Timer ${timer.name} anhalten`}
+            title={paused ? 'Fortsetzen' : 'Anhalten'}
+          >
+            <Icon name={paused ? 'play' : 'pause'} />
+          </button>
+        {/if}
         <button
-          class="remove"
+          class="icon-action"
           onclick={() => timers.remove(timer.id)}
-          aria-label={`Timer ${timer.name} entfernen`}
+          aria-label={`Timer ${timer.name} stoppen`}
+          title="Stoppen"
         >
-          ✕
+          <Icon name="stop" />
         </button>
       </div>
     {/each}
@@ -53,16 +67,18 @@
 {/if}
 
 <style>
+  /* One row; more timers than fit scroll sideways. */
   .timer-bar {
     display: flex;
-    flex-wrap: wrap;
     gap: 0.5rem;
+    overflow-x: auto;
     padding: 0.5rem 1rem;
     background: #181818;
     border-bottom: 1px solid #333;
   }
 
   .timer-chip {
+    flex: none;
     display: flex;
     align-items: stretch;
     border: 2px solid #444;
@@ -80,14 +96,15 @@
     border: none;
     border-radius: 0;
     background: transparent;
-    min-height: 56px;
+    min-height: 48px;
   }
 
   .open {
     display: flex;
     align-items: baseline;
-    gap: 0.75rem;
-    padding: 0 0.75rem;
+    gap: 0.6rem;
+    padding: 0.35rem 0.75rem;
+    white-space: nowrap;
   }
 
   .open:disabled {
@@ -106,7 +123,11 @@
 
   .time {
     font-variant-numeric: tabular-nums;
-    font-size: 1.3em;
+    font-size: 1.2em;
+  }
+
+  .paused .time {
+    color: var(--muted);
   }
 
   .expired .time {
@@ -114,14 +135,20 @@
     font-weight: 700;
   }
 
-  .remove {
-    padding: 0 0.75rem;
+  .icon-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 52px;
+    padding: 0 0.6rem;
     border-left: 1px solid #444 !important;
-    color: var(--muted);
+    color: var(--text);
+    font-size: 0.85em;
   }
 
   .alarm-off {
-    min-height: 56px;
+    flex: none;
+    min-height: 48px;
     padding: 0 1.5rem;
     background: var(--danger);
     border-color: var(--danger);
@@ -130,11 +157,15 @@
   }
 
   .large {
-    font-size: 1.3rem;
+    font-size: 1.15rem;
   }
 
   .large .timer-chip button,
   .large .alarm-off {
-    min-height: 72px;
+    min-height: 56px;
+  }
+
+  .large .icon-action {
+    min-width: 60px;
   }
 </style>

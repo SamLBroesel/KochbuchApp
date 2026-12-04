@@ -23,8 +23,19 @@ export function formatIngredientQuantity(ingredient: Ingredient): string {
   return formatQuantity(ingredient.amount, ingredient.unit);
 }
 
-export function formatTimerDuration(timer: TimerSpec): string {
-  return `${formatNumericAmount(timer.amount)} ${timer.unit}`;
+const SHORT_TIME_UNITS: Record<string, string> = {
+  sekunde: 'Sek.',
+  sekunden: 'Sek.',
+  minute: 'Min.',
+  minuten: 'Min.',
+  stunde: 'Std.',
+  stunden: 'Std.',
+};
+
+/** "2–2,5 Stunden"; with `short` "2–2,5 Std." for tight spots such as the timer offer. */
+export function formatTimerDuration(timer: TimerSpec, short = false): string {
+  const unit = (short && SHORT_TIME_UNITS[timer.unit.toLowerCase()]) || timer.unit;
+  return `${formatNumericAmount(timer.amount)} ${unit}`;
 }
 
 /** Servings as text: "2–3 Portionen", "1 Portion". */

@@ -1,5 +1,5 @@
 import type { Ingredient, Recipe } from '../recipe/types';
-import { isExpired, remainingMs, type CookingTimer } from '../timer/timer';
+import { isExpired, isPaused, remainingMs, type CookingTimer } from '../timer/timer';
 import { editDistance } from '../voice/fuzzy';
 import { spokenIngredient } from './spoken';
 
@@ -113,7 +113,9 @@ export function timersStatusAnswer(timers: readonly CookingTimer[], now: number)
   return [...timers]
     .sort((a, b) => a.endsAt - b.endsAt)
     .map((timer) => {
-      if (!isExpired(timer, now)) return `${timer.name}: noch ${spokenDuration(remainingMs(timer, now))}.`;
+      const left = spokenDuration(remainingMs(timer, now));
+      if (isPaused(timer)) return `${timer.name}: angehalten, noch ${left}.`;
+      if (!isExpired(timer, now)) return `${timer.name}: noch ${left}.`;
       if (timer.rangeEndsAt !== null && now < timer.rangeEndsAt) return `${timer.name}: bitte prüfen.`;
       return `${timer.name} ist fertig.`;
     })

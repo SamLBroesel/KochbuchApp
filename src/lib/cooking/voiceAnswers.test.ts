@@ -91,6 +91,9 @@ describe('timer answers', () => {
       'Rotwein ist fertig. Schmoren: bitte prüfen. Nudeln: noch 8 Minuten.',
     );
     expect(timersStatusAnswer([], now)).toBe('Es läuft gerade kein Timer.');
+    expect(timersStatusAnswer([{ ...nudeln, pausedAt: now }], now + 60 * 60_000)).toBe(
+      'Nudeln: angehalten, noch 8 Minuten.',
+    );
   });
 
   it('finds timers by spoken name', () => {

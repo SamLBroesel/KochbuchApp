@@ -34,6 +34,7 @@
   import { SpeechController } from '../lib/voice/speech';
   import { voice, type VoiceState } from '../app/voice.svelte';
   import { ScreenWakeLock } from '../lib/wakeLock';
+  import Icon from './Icon.svelte';
   import StepText from './StepText.svelte';
   import TimerBar from './TimerBar.svelte';
 
@@ -63,6 +64,8 @@
   const offers = $derived(
     step && position >= 0 ? offerableTimerIndices(step, id, position, timers.list, declined) : [],
   );
+  /** Ingredients and timer offers go into their own column, left and always visible. */
+  const hasSide = $derived(!!step && (step.ingredients.length > 0 || offers.length > 0));
 
   // Jump to a step when requested from the timer bar ("tap an expired timer").
   $effect(() => {
@@ -328,7 +331,7 @@
 
     <div><TimerBar large currentRecipeId={id} /></div>
 
-    <main class="content" onpointerdown={onPointerDown} onpointerup={onPointerUp}>
+    <main class="content" class:split={hasSide} onpointerdown={onPointerDown} onpointerup={onPointerUp}>
       {#if position === INTRO}
         <h1>{entry.title}</h1>
         {#if recipe.metadata.servings}
@@ -341,40 +344,55 @@
           <p class="muted">Hinweis: Der Bildschirm kann sich bei diesem Gerät von selbst ausschalten.</p>
         {/if}
       {:else if step}
-        {#if step.title}<h1>{step.title}</h1>{/if}
-        <div class="step-layout" class:with-side={step.ingredients.length > 0 || offers.length > 0}>
-          <div>
+        <div class="step-layout" class:with-side={hasSide}>
+          {#if hasSide}
+            <div class="side">
+              {#if step.ingredients.length > 0}
+                <ul class="step-ingredients">
+                  {#each step.ingredients as ingredient, index (index)}
+                    <li class:optional={ingredient.optional}>
+                      <span class="quantity">{formatIngredientQuantity(ingredient)}</span>
+                      <span>
+                        {ingredient.name}
+                        {#if ingredient.note}<span class="muted">({ingredient.note})</span>{/if}
+                        {#if ingredient.optional}<span class="muted">· optional</span>{/if}
+                      </span>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+              {#each offers as timerIndex (timerIndex)}
+                {@const spec = step.timers[timerIndex]}
+                {#if spec}
+                  <div class="timer-offer">
+                    <span>⏱ {stepTimerName(spec, step)} · {formatTimerDuration(spec, true)}</span>
+                    <button
+                      class="primary"
+                      onclick={() => startOffered(timerIndex)}
+                      aria-label="Timer starten"
+                      title="Starten"
+                    >
+                      <Icon name="play" />
+                    </button>
+                    <button
+                      onclick={() => declineOffered(timerIndex)}
+                      aria-label="Timer nicht starten"
+                      title="Nein"
+                    >
+                      <Icon name="cancel" />
+                    </button>
+                  </div>
+                {/if}
+              {/each}
+            </div>
+          {/if}
+
+          <div class="main">
+            {#if step.title}<h1>{step.title}</h1>{/if}
             <div class="step-text"><StepText {step} /></div>
             {#each step.tips as tip, index (index)}
               <aside class="tip">{tip}</aside>
             {/each}
-          </div>
-
-          <div class="side">
-            {#each offers as timerIndex (timerIndex)}
-              {@const spec = step.timers[timerIndex]}
-              {#if spec}
-                <div class="timer-offer">
-                  <span>⏱ {stepTimerName(spec, step)} · {formatTimerDuration(spec)}</span>
-                  <button class="primary" onclick={() => startOffered(timerIndex)}>Starten</button>
-                  <button onclick={() => declineOffered(timerIndex)}>Nein</button>
-                </div>
-              {/if}
-            {/each}
-            {#if step.ingredients.length > 0}
-              <ul class="step-ingredients">
-                {#each step.ingredients as ingredient, index (index)}
-                  <li class:optional={ingredient.optional}>
-                    <span class="quantity">{formatIngredientQuantity(ingredient)}</span>
-                    <span>
-                      {ingredient.name}
-                      {#if ingredient.note}<span class="muted">({ingredient.note})</span>{/if}
-                      {#if ingredient.optional}<span class="muted">· optional</span>{/if}
-                    </span>
-                  </li>
-                {/each}
-              </ul>
-            {/if}
           </div>
         </div>
       {/if}
@@ -493,23 +511,51 @@
     color: var(--accent);
   }
 
-  /* Landscape tablet: step text left, timer offers and ingredients right, so both fit without scrolling. */
+  /*
+   * Ingredients of the step top left, step text and tips right. Only the right column scrolls,
+   * so the ingredients stay visible while reading a long step.
+   */
   @media (orientation: landscape) and (min-width: 900px) {
-    .step-layout.with-side {
-      display: grid;
-      grid-template-columns: 3fr 2fr;
-      gap: 2rem;
-      align-items: start;
+    .content.split {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-bottom: 0;
     }
 
-    .step-layout.with-side .side > :first-child {
-      margin-top: 0;
+    .step-layout.with-side {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 2fr 3fr;
+      gap: 2rem;
+    }
+
+    .step-layout.with-side > div {
+      min-height: 0;
+      overflow-y: auto;
+      touch-action: pan-y;
+      padding-bottom: 1.5rem;
+    }
+  }
+
+  /* Portrait / narrow: ingredients above the text and pinned to the top while scrolling. */
+  @media not ((orientation: landscape) and (min-width: 900px)) {
+    .side {
+      position: sticky;
+      top: -1.5rem;
+      z-index: 1;
+      max-height: 40vh;
+      overflow-y: auto;
+      margin: -1.5rem 0 1.5rem;
+      padding: 1.5rem 0 0.75rem;
+      background: var(--bg);
     }
   }
 
   .step-ingredients {
     list-style: none;
-    margin: 1.5rem 0 0;
+    margin: 0;
     padding: 1rem 1.25rem;
     border-radius: 16px;
     background: var(--surface);
@@ -535,24 +581,35 @@
     color: var(--muted);
   }
 
+  /* One line: name and duration, then start and decline. */
   .timer-offer {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-    margin-top: 1rem;
-    padding: 0.75rem 1rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+    padding: 0.35rem 0.4rem 0.35rem 0.8rem;
     border: 2px solid var(--accent);
-    border-radius: 16px;
-    font-size: 0.8em;
+    border-radius: 14px;
+    font-size: 0.55em;
   }
 
   .timer-offer span {
-    grid-column: 1 / -1;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .timer-offer button {
-    min-height: 72px;
-    font-size: 1.3rem;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    min-height: 52px;
+    padding: 0;
+    font-size: 1.1rem;
   }
 
   .tip {
